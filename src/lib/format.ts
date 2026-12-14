@@ -1,11 +1,26 @@
-const currencyFormatter = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
+import type { Locale } from "@/lib/i18n/config";
+import { STOREFRONT_CURRENCY } from "@/lib/constants";
+
+const enNumberFormatter = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
 });
 
-export function formatPrice(value: number | string): string {
+const EN_CURRENCY_LABELS: Record<string, string> = {
+  EGP: "L.E",
+};
+
+const arFormatter = new Intl.NumberFormat("ar-EG-u-nu-latn", {
+  style: "currency",
+  currency: STOREFRONT_CURRENCY,
+  currencyDisplay: "symbol",
+});
+
+export function formatPrice(value: number | string, locale: Locale = "en"): string {
   const numeric = typeof value === "string" ? parseFloat(value) : value;
-  return currencyFormatter.format(numeric);
+  if (locale === "ar") return arFormatter.format(numeric);
+  const label = EN_CURRENCY_LABELS[STOREFRONT_CURRENCY] ?? STOREFRONT_CURRENCY;
+  return `${label} ${enNumberFormatter.format(numeric)}`;
 }
 
 export const FREE_SHIPPING_THRESHOLD = Number(

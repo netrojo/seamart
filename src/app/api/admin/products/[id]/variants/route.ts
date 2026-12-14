@@ -12,6 +12,7 @@ interface RouteContext {
 const VARIANT_SELECT = {
   id: true,
   name: true,
+  nameAr: true,
   price: true,
   stock: true,
   sku: true,
@@ -23,15 +24,17 @@ const VARIANT_SELECT = {
 function serialize(variants: Array<{
   id: string;
   name: string;
+  nameAr: string | null;
   price: unknown;
   stock: number;
   sku: string | null;
   image: string | null;
   isActive: boolean;
-}>): { id: string; name: string; price: number | null; stock: number; sku: string | null; image: string | null; isActive: boolean }[] {
+}>): { id: string; name: string; nameAr: string | null; price: number | null; stock: number; sku: string | null; image: string | null; isActive: boolean }[] {
   return variants.map((v) => ({
     id: v.id,
     name: v.name,
+    nameAr: v.nameAr,
     price: v.price != null ? Number(v.price) : null,
     stock: v.stock,
     sku: v.sku,
@@ -105,6 +108,7 @@ export async function PUT(request: Request, context: RouteContext) {
         const data = {
           productId: id,
           name: v.name,
+          nameAr: v.nameAr ?? null,
           price: v.price ?? null,
           stock: v.stock,
           sku: v.sku ?? null,

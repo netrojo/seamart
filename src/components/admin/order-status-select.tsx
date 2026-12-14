@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useLocale } from "@/components/i18n/locale-provider";
 import {
   Select,
   SelectContent,
@@ -12,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { MessageKey } from "@/lib/i18n/core";
 import { ORDER_STATUSES } from "@/lib/validations/order";
 import type { OrderStatusValue } from "@/types";
 
@@ -22,6 +24,7 @@ export function OrderStatusSelect({
   orderId: string;
   currentStatus: OrderStatusValue;
 }) {
+  const { t } = useLocale();
   const router = useRouter();
   const [value, setValue] = useState(currentStatus);
   const [pending, setPending] = useState(false);
@@ -39,16 +42,20 @@ export function OrderStatusSelect({
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        toast.error(data.error ?? "Failed to update order status");
+        toast.error(data.error ?? t("admin.failedUpdateStatus"));
         setValue(currentStatus);
         return;
       }
 
-      toast.success(`Order marked as ${next.toLowerCase()}`);
+      toast.success(
+        t("admin.statusMarked", {
+          status: t(`orderStatus.${next}` as MessageKey).toLowerCase(),
+        }),
+      );
       router.refresh();
     } catch {
       setValue(currentStatus);
-      toast.error("Something went wrong while updating the order");
+      toast.error(t("admin.statusUpdateError"));
     } finally {
       setPending(false);
     }
@@ -63,7 +70,7 @@ export function OrderStatusSelect({
         <SelectContent>
           {ORDER_STATUSES.map((status) => (
             <SelectItem key={status} value={status}>
-              {status}
+              {t(`orderStatus.${status}` as MessageKey)}
             </SelectItem>
           ))}
         </SelectContent>

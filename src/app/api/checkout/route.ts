@@ -63,6 +63,7 @@ export async function POST(request: Request) {
       const orderItems: {
         productId: string;
         name: string;
+        nameAr?: string | null;
         image: string | null;
         price: Prisma.Decimal;
         quantity: number;
@@ -82,6 +83,7 @@ export async function POST(request: Request) {
         }
 
         let name = product.name;
+        let nameAr = product.nameAr;
         let image = product.images[0] ?? null;
         let unitPrice: Prisma.Decimal = product.price;
         let stock = product.stock;
@@ -94,6 +96,7 @@ export async function POST(request: Request) {
             throw new OrderError(`A selected option for ${product.name} is no longer available`, 400);
           }
           name = `${product.name} · ${variant.name}`;
+          nameAr = [product.nameAr, variant.nameAr].filter(Boolean).join(" · ") || null;
           image = variant.image ?? image;
           unitPrice = variant.price ?? product.price;
           stock = variant.stock;
@@ -109,6 +112,7 @@ export async function POST(request: Request) {
         orderItems.push({
           productId: product.id,
           name,
+          nameAr,
           image,
           price: unitPrice,
           quantity: item.quantity,

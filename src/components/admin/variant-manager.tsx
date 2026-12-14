@@ -2,11 +2,19 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useLocale } from "@/components/i18n/locale-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -20,6 +28,7 @@ interface VariantRow {
   key: string;
   id: string | null;
   name: string;
+  nameAr: string;
   price: string;
   stock: string;
   sku: string;
@@ -31,6 +40,7 @@ interface VariantManagerProps {
   initialVariants: Array<{
     id: string;
     name: string;
+    nameAr?: string | null;
     price: number | null;
     stock: number;
     sku: string | null;
@@ -41,12 +51,14 @@ interface VariantManagerProps {
 let newId = 0;
 
 export function VariantManager({ productId, initialVariants }: VariantManagerProps) {
+  const { t } = useLocale();
   const router = useRouter();
   const [rows, setRows] = useState<VariantRow[]>(
     initialVariants.map((v) => ({
       key: v.id,
       id: v.id,
       name: v.name,
+      nameAr: v.nameAr ?? "",
       price: v.price != null ? String(v.price) : "",
       stock: String(v.stock),
       sku: v.sku ?? "",
@@ -63,7 +75,7 @@ export function VariantManager({ productId, initialVariants }: VariantManagerPro
     const key = `new-${++newId}`;
     setRows((prev) => [
       ...prev,
-      { key, id: null, name: "", price: "", stock: "0", sku: "", isActive: true },
+      { key, id: null, name: "", nameAr: "", price: "", stock: "0", sku: "", isActive: true },
     ]);
   };
 
@@ -71,11 +83,11 @@ export function VariantManager({ productId, initialVariants }: VariantManagerPro
 
   const save = async () => {
     if (rows.length === 0) {
-      toast.error("Add at least one option or clear them all");
+      toast.error(t("admin.variantsNeedOne"));
       return;
     }
     if (rows.some((r) => !r.name.trim())) {
-      toast.error("Every option needs a name");
+      toast.error(t("admin.optionNeedsName"));
       return;
     }
 
@@ -85,6 +97,7 @@ export function VariantManager({ productId, initialVariants }: VariantManagerPro
       return {
         id: r.id ?? undefined,
         name: r.name.trim(),
+        nameAr: r.nameAr.trim() === "" ? null : r.nameAr.trim(),
         price: price != null && Number.isFinite(price) ? price : null,
         stock: Number.isFinite(stock) && stock >= 0 ? stock : 0,
         sku: r.sku.trim() === "" ? null : r.sku.trim(),
@@ -102,14 +115,14 @@ export function VariantManager({ productId, initialVariants }: VariantManagerPro
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        toast.error(data.error ?? "Failed to save variants");
+        toast.error(data.error ?? t("admin.failedSaveVariants"));
         return;
       }
 
-      toast.success("Variants saved");
+      toast.success(t("admin.variantsSaved"));
       router.refresh();
     } catch {
-      toast.error("Failed to save variants");
+      toast.error(t("admin.failedSaveVariants"));
     } finally {
       setSaving(false);
     }
@@ -117,96 +130,107 @@ export function VariantManager({ productId, initialVariants }: VariantManagerPro
 
   return (
     <div className="space-y-4">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Option name</TableHead>
-            <TableHead className="w-32">Price ($, blank = base)</TableHead>
-            <TableHead className="w-24">Stock</TableHead>
-            <TableHead className="w-40">SKU</TableHead>
-            <TableHead className="w-20">Active</TableHead>
-            <TableHead className="w-16" />
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((row) => (
-            <TableRow key={row.key}>
-              <TableCell>
-                <Input
-                  value={row.name}
-                  placeholder="e.g. Midnight / 42 / Small"
-                  onChange={(e) => update(row.key, { name: e.target.value })}
-                />
-              </TableCell>
-              <TableCell>
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={row.price}
-                  placeholder="Base"
-                  onChange={(e) => update(row.key, { price: e.target.value })}
-                />
-              </TableCell>
-              <TableCell>
-                <Input
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={row.stock}
-                  onChange={(e) => update(row.key, { stock: e.target.value })}
-                />
-              </TableCell>
-              <TableCell>
-                <Input
-                  value={row.sku}
-                  placeholder="Optional"
-                  onChange={(e) => update(row.key, { sku: e.target.value })}
-                />
-              </TableCell>
-              <TableCell>
-                <input
-                  type="checkbox"
-                  checked={row.isActive}
-                  onChange={(e) => update(row.key, { isActive: e.target.checked })}
-                  className="size-4"
-                />
-              </TableCell>
-              <TableCell>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => removeRow(row.key)}
-                >
-                  <Trash2 className="size-4" />
-                </Button>
-              </TableCell>
+      <div className="overflow-x-auto rounded-lg border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t("admin.optionName")}</TableHead>
+              <TableHead className="w-32">{t("admin.optionPrice")}</TableHead>
+              <TableHead className="w-24">{t("admin.stock")}</TableHead>
+              <TableHead className="w-40">{t("admin.sku")}</TableHead>
+              <TableHead className="w-24">{t("admin.active")}</TableHead>
+              <TableHead className="w-16" />
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row) => (
+              <TableRow key={row.key} className={!row.isActive ? "opacity-60" : ""}>
+                <TableCell className="min-w-56 space-y-2">
+                  <Input
+                    value={row.name}
+                    placeholder={t("admin.optionExample")}
+                    onChange={(e) => update(row.key, { name: e.target.value })}
+                  />
+                  <Input
+                    dir="rtl"
+                    value={row.nameAr}
+                    placeholder={t("admin.arabicNamePlaceholder")}
+                    onChange={(e) => update(row.key, { nameAr: e.target.value })}
+                  />
+                </TableCell>
+                <TableCell>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={row.price}
+                    placeholder={t("admin.base")}
+                    onChange={(e) => update(row.key, { price: e.target.value })}
+                  />
+                </TableCell>
+                <TableCell>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={row.stock}
+                    onChange={(e) => update(row.key, { stock: e.target.value })}
+                  />
+                </TableCell>
+                <TableCell>
+                  <Input
+                    value={row.sku}
+                    placeholder={t("admin.optional")}
+                    onChange={(e) => update(row.key, { sku: e.target.value })}
+                  />
+                </TableCell>
+                <TableCell>
+                  <Select
+                    value={row.isActive ? "active" : "inactive"}
+                    onValueChange={(v) => update(row.key, { isActive: v === "active" })}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="active">{t("admin.active")}</SelectItem>
+                      <SelectItem value="inactive">{t("admin.inactive")}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </TableCell>
+                <TableCell>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => removeRow(row.key)}
+                    aria-label={t("admin.removeOption")}
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
 
       {rows.length === 0 && (
-        <p className="text-muted-foreground rounded-md border border-dashed p-6 text-center text-sm">
-          No options yet. Add one to turn this product into a variant product.
+        <p className="text-muted-foreground rounded-lg border border-dashed p-8 text-center text-sm">
+          {t("admin.noOptionsYet")}
         </p>
       )}
 
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" variant="outline" onClick={addRow}>
-          <Plus /> Add option
+          <Plus /> {t("admin.addOption")}
         </Button>
         <Button type="button" onClick={save} disabled={saving}>
           {saving && <Loader2 className="animate-spin" />}
-          Save variants
+          {t("admin.saveVariants")}
         </Button>
       </div>
-      <p className="text-muted-foreground text-xs">
-        Shoppers pick an option on the product page. An option without a price sells at the
-        base product price, and its stock is tracked separately from the product&apos;s.
-        Past orders keep their snapshot, so deleting an option never rewrites history.
-      </p>
+      <p className="text-muted-foreground text-xs">{t("admin.variantsFootnote")}</p>
     </div>
   );
 }

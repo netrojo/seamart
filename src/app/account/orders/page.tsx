@@ -4,16 +4,21 @@ import { redirect } from "next/navigation";
 import { OrderHistoryTable } from "@/components/customer/order-history-table";
 import { Card, CardContent } from "@/components/ui/card";
 import { auth } from "@/auth";
+import { getTranslate } from "@/lib/i18n/get-t";
 import { prisma } from "@/lib/prisma";
 
-export const metadata: Metadata = {
-  title: "Order history",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTranslate();
+  return {
+    title: t("meta.ordersTitle"),
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function OrdersPage() {
   const session = await auth();
   if (!session?.user) redirect("/login?callbackUrl=/account/orders");
+  const { t } = await getTranslate();
 
   const orders = await prisma.order.findMany({
     where: { userId: session.user.id },
@@ -22,13 +27,16 @@ export default async function OrdersPage() {
   });
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <h1 className="text-3xl font-bold tracking-tight">Order history</h1>
-      <p className="text-muted-foreground mt-1 text-sm">
-        {orders.length} order{orders.length === 1 ? "" : "s"} placed.
+    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
+      <p className="kicker text-primary">{t("account.yourOrders")}</p>
+      <h1 className="font-display mt-3 text-4xl font-medium tracking-tight sm:text-5xl">
+        {t("account.orderHistory")}
+      </h1>
+      <p className="text-muted-foreground mt-2 text-sm">
+        {t("account.ordersPlaced", { count: String(orders.length) })}
       </p>
 
-      <Card className="mt-8 py-0 overflow-hidden">
+      <Card className="mt-10 rounded-2xl py-0 overflow-hidden">
         <CardContent className="p-0">
           <OrderHistoryTable
             orders={orders.map((o) => ({

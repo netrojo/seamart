@@ -1,28 +1,36 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BadgePercent, PackagePlus } from "lucide-react";
+import { PackagePlus } from "lucide-react";
 
 import { ProductImage } from "@/components/shared/product-image";
-import { Badge } from "@/components/ui/badge";
+import { SectionTitle } from "@/components/shared/section-title";
 import { formatPrice } from "@/lib/format";
+import { getTranslate } from "@/lib/i18n/get-t";
+import { localized } from "@/lib/i18n/localize";
 import { prisma } from "@/lib/prisma";
 import { toBundleListItems } from "@/lib/serialize";
 
-export const metadata: Metadata = {
-  title: "Bundles",
-  description: "Curated sets with a built-in discount — made for pairing.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTranslate();
+  return {
+    title: t("bundles.title"),
+    description: t("meta.bundlesDescription"),
+  };
+}
 
 export const revalidate = 60;
 
 export default async function BundlesPage() {
+  const { t, locale } = await getTranslate();
   const bundles = await prisma.bundle.findMany({
     where: { isActive: true },
     orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
     include: {
       items: {
         include: {
-          product: { select: { name: true, slug: true, price: true, images: true } },
+          product: {
+            select: { name: true, nameAr: true, slug: true, price: true, images: true },
+          },
         },
       },
     },
@@ -34,65 +42,72 @@ export default async function BundlesPage() {
     return (
       <div className="mx-auto flex max-w-lg flex-col items-center justify-center gap-4 px-4 py-24 text-center">
         <PackagePlus className="text-muted-foreground size-12" />
-        <h1 className="text-2xl font-bold tracking-tight">Bundles</h1>
+        <h1 className="font-display text-3xl font-medium tracking-tight">{t("bundles.title")}</h1>
         <p className="text-muted-foreground text-sm">
-          No bundles available right now — check back soon.
+          {t("bundles.emptyText")}
         </p>
         <Link
           href="/products"
-          className="bg-primary text-primary-foreground rounded-md px-4 py-2 text-sm font-medium"
+          className="bg-primary text-primary-foreground rounded-full px-5 py-2.5 text-sm font-medium"
         >
-          Browse the catalog
+          {t("bundles.browseCatalog")}
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-bold tracking-tight">Bundles</h1>
-        <p className="text-muted-foreground">
-          Curated sets, usually cheaper than the sum of their parts.
-        </p>
-      </div>
+    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+      <SectionTitle
+        kicker={t("bundles.kicker")}
+        title={t("bundles.title")}
+        description={t("bundles.description")}
+      />
 
-      <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((bundle) => (
           <Link
             key={bundle.id}
             href={`/bundles/${bundle.slug}`}
-            className="hover:border-primary group flex flex-col overflow-hidden rounded-xl border transition-colors"
+            className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/50 hover:shadow-lg"
           >
-            <div className="w-full overflow-hidden bg-muted">
+            <div className="relative overflow-hidden bg-muted">
               <ProductImage
                 src={bundle.image ?? bundle.items[0]?.productImage ?? null}
-                alt={bundle.name}
-                className="aspect-[16/9] transition-transform group-hover:scale-105"
+                alt={localized(locale, bundle.name, bundle.nameAr)}
+                sizes="(max-width: 640px) 100vw, 33vw"
+                className="aspect-[16/9] rounded-none transition-transform duration-500 group-hover:scale-105"
               />
+              {bundle.savings > 0 && (
+                <span className="bg-primary text-primary-foreground absolute top-3 start-3 rounded-full px-2.5 py-1 font-mono text-[10px] font-medium tracking-[0.14em]">
+                  {t("bundles.save", { price: formatPrice(bundle.savings, locale) })}
+                </span>
+              )}
             </div>
             <div className="flex flex-1 flex-col gap-2 p-5">
-              <div className="flex items-start justify-between gap-2">
-                <h2 className="font-semibold group-hover:underline">{bundle.name}</h2>
-                {bundle.savings > 0 && (
-                  <Badge variant="success">
-                    <BadgePercent className="size-3" />−{formatPrice(bundle.savings)}
-                  </Badge>
-                )}
-              </div>
+              <h2 className="font-display text-xl font-medium tracking-tight group-hover:text-primary">
+                {localized(locale, bundle.name, bundle.nameAr)}
+              </h2>
               <p className="text-muted-foreground line-clamp-2 text-sm">
-                {bundle.description}
+                {localized(locale, bundle.description, bundle.descriptionAr)}
               </p>
-              <p className="text-muted-foreground text-xs">
-                {bundle.itemCount} items from {bundle.items.length} products
-              </p>
-              <div className="mt-auto flex items-baseline gap-2 pt-2">
-                <span className="text-xl font-bold">{formatPrice(bundle.finalPrice)}</span>
-                {bundle.savings > 0 && (
-                  <span className="text-muted-foreground line-through text-sm">
-                    {formatPrice(bundle.itemsTotal)}
+              <div className="mt-auto flex items-center justify-between gap-3 pt-3">
+                <p className="text-muted-foreground font-mono text-[11px] uppercase tracking-[0.14em]">
+                  {t("bundles.countItems", {
+                    count: String(bundle.itemCount),
+                    products: String(bundle.items.length),
+                  })}
+                </p>
+                <div className="flex items-baseline gap-1.5 text-end">
+                  {bundle.savings > 0 && (
+                    <span className="text-muted-foreground line-through text-xs">
+                      {formatPrice(bundle.itemsTotal, locale)}
+                    </span>
+                  )}
+                  <span className="font-display text-lg font-semibold">
+                    {formatPrice(bundle.finalPrice, locale)}
                   </span>
-                )}
+                </div>
               </div>
             </div>
           </Link>

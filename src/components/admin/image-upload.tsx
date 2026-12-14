@@ -5,6 +5,7 @@ import Image from "next/image";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { useLocale } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
 
 const ACCEPTED = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"];
@@ -17,6 +18,7 @@ interface ImageUploadProps {
 }
 
 export function ImageUpload({ value, onChange, max = 8 }: ImageUploadProps) {
+  const { t } = useLocale();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
 
@@ -24,16 +26,16 @@ export function ImageUpload({ value, onChange, max = 8 }: ImageUploadProps) {
     const file = files?.[0];
     if (!file) return;
 
-    if (!ACCEPTED.includes(file.type)) {
-      toast.error("File type not supported. Use JPEG, PNG, WebP, GIF or AVIF.");
+    if (file.type && !ACCEPTED.includes(file.type)) {
+      toast.error(t("admin.fileTypeNotSupported"));
       return;
     }
     if (file.size > MAX_SIZE) {
-      toast.error("File too large. Maximum size is 5MB.");
+      toast.error(t("admin.fileTooLarge"));
       return;
     }
     if (value.length >= max) {
-      toast.error(`You can upload up to ${max} images.`);
+      toast.error(t("admin.uploadLimit", { max }));
       return;
     }
 
@@ -46,13 +48,13 @@ export function ImageUpload({ value, onChange, max = 8 }: ImageUploadProps) {
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        toast.error(data.error ?? "Upload failed");
+        toast.error(data.error ?? t("admin.uploadFailed"));
         return;
       }
 
       onChange([...value, data.url]);
     } catch {
-      toast.error("Upload failed. Please try again.");
+      toast.error(t("admin.uploadFailedRetry"));
     } finally {
       setUploading(false);
     }
@@ -66,12 +68,12 @@ export function ImageUpload({ value, onChange, max = 8 }: ImageUploadProps) {
             key={url}
             className="relative size-24 overflow-hidden rounded-md border"
           >
-            <Image src={url} alt="Product" fill sizes="96px" className="object-cover" />
+            <Image src={url} alt={t("admin.productAlt")} fill sizes="96px" className="object-cover" />
             <button
               type="button"
               onClick={() => onChange(value.filter((v) => v !== url))}
-              className="bg-black/60 hover:bg-black/80 absolute top-1 right-1 rounded-full p-1 text-white"
-              aria-label="Remove image"
+              className="bg-black/60 hover:bg-black/80 absolute top-1 end-1 rounded-full p-1 text-white"
+              aria-label={t("admin.removeImage")}
             >
               <X className="size-3" />
             </button>
@@ -92,7 +94,7 @@ export function ImageUpload({ value, onChange, max = 8 }: ImageUploadProps) {
           ) : (
             <ImagePlus className="size-5" />
           )}
-          <span className="text-xs">{uploading ? "Uploading…" : "Add image"}</span>
+          <span className="text-xs">{uploading ? t("admin.uploading") : t("admin.addImage")}</span>
         </button>
       </div>
       <input

@@ -3,26 +3,34 @@ import { Suspense } from "react";
 
 import { CheckoutForm } from "@/components/storefront/checkout-form";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getTranslate } from "@/lib/i18n/get-t";
 
-export const metadata: Metadata = {
-  title: "Checkout",
-  description: "Confirm your shipping details and place your order securely.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTranslate();
+  return {
+    title: t("checkout.title"),
+    description: t("meta.checkoutDescription"),
+  };
+}
 
-export default function CheckoutPage() {
+export default async function CheckoutPage() {
+  const { t } = await getTranslate();
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <h1 className="text-3xl font-bold tracking-tight">Checkout</h1>
-      <p className="text-muted-foreground mt-1 text-sm">
-        You&apos;re signed in — your order will be linked to your account.
+    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+      <p className="kicker text-primary">{t("checkout.kicker")}</p>
+      <h1 className="font-display mt-3 text-4xl font-medium tracking-tight sm:text-5xl">
+        {t("checkout.title")}
+      </h1>
+      <p className="text-muted-foreground mt-2 text-sm">
+        {t("checkout.signedInHint")}
       </p>
-      <div className="mt-8">
+      <div className="mt-10">
         <Suspense
           fallback={
             <div className="space-y-6">
-              <Skeleton className="h-24 w-full" />
-              <Skeleton className="h-24 w-full" />
-              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-24 w-full rounded-2xl" />
+              <Skeleton className="h-24 w-full rounded-2xl" />
+              <Skeleton className="h-24 w-full rounded-2xl" />
             </div>
           }
         >

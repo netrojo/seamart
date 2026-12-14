@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
+import { useLocale } from "@/components/i18n/locale-provider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,7 @@ function buildPageNumbers(current: number, total: number): (number | "…")[] {
 export function Pagination({ page, totalPages }: { page: number; totalPages: number }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { t } = useLocale();
 
   if (totalPages <= 1) return null;
 
@@ -35,23 +37,36 @@ export function Pagination({ page, totalPages }: { page: number; totalPages: num
 
   const items = buildPageNumbers(page, totalPages);
 
-  return (
-    <nav aria-label="Pagination" className="flex items-center justify-center gap-1">
-      {page > 1 ? (
-        <Button variant="outline" size="icon" asChild>
-          <Link href={hrefFor(page - 1)} aria-label="Previous page">
-            <ChevronLeft />
-          </Link>
-        </Button>
-      ) : (
-        <Button variant="outline" size="icon" disabled aria-label="Previous page">
+  const arrow = (dir: -1 | 1) => {
+    const target = page + dir;
+    const enabled = target >= 1 && target <= totalPages;
+    return (
+      <Button
+        variant="outline"
+        size="icon"
+        asChild={enabled}
+        disabled={!enabled}
+        className="rounded-full border-foreground/20"
+        aria-label={dir === -1 ? t("pagination.previous") : t("pagination.next")}
+      >
+        {enabled ? (
+          <Link href={hrefFor(target)}>{dir === -1 ? <ChevronLeft /> : <ChevronRight />}</Link>
+        ) : dir === -1 ? (
           <ChevronLeft />
-        </Button>
-      )}
+        ) : (
+          <ChevronRight />
+        )}
+      </Button>
+    );
+  };
+
+  return (
+    <nav aria-label={t("pagination.ariaLabel")} className="flex items-center justify-center gap-1.5">
+      {arrow(-1)}
 
       {items.map((item, index) =>
         item === "…" ? (
-          <span key={`ellipsis-${index}`} className="px-2 text-sm">
+          <span key={`ellipsis-${index}`} className="px-1.5 font-mono text-sm text-muted-foreground">
             …
           </span>
         ) : (
@@ -60,10 +75,14 @@ export function Pagination({ page, totalPages }: { page: number; totalPages: num
             variant={item === page ? "default" : "outline"}
             size="icon"
             asChild
+            className={cn(
+              "rounded-full font-mono text-xs",
+              item !== page && "border-foreground/20",
+            )}
+            aria-current={item === page ? "page" : undefined}
           >
             <Link
               href={hrefFor(item)}
-              aria-current={item === page ? "page" : undefined}
               className={cn(item === page && "pointer-events-none")}
             >
               {item}
@@ -72,17 +91,7 @@ export function Pagination({ page, totalPages }: { page: number; totalPages: num
         ),
       )}
 
-      {page < totalPages ? (
-        <Button variant="outline" size="icon" asChild>
-          <Link href={hrefFor(page + 1)} aria-label="Next page">
-            <ChevronRight />
-          </Link>
-        </Button>
-      ) : (
-        <Button variant="outline" size="icon" disabled aria-label="Next page">
-          <ChevronRight />
-        </Button>
-      )}
+      {arrow(1)}
     </nav>
   );
 }

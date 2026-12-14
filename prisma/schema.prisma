@@ -40,11 +40,13 @@ model User {
 }
 
 model Category {
-  id          String    @id @default(cuid())
-  name        String
-  slug        String    @unique
-  description String?
-  image       String?
+  id            String    @id @default(cuid())
+  name          String
+  nameAr        String?
+  slug          String    @unique
+  description   String?
+  descriptionAr String?
+  image         String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   products    Product[]
@@ -55,8 +57,10 @@ model Category {
 model Product {
   id             String           @id @default(cuid())
   name           String
+  nameAr         String?
   slug           String           @unique
   description    String
+  descriptionAr  String?
   price          Decimal          @default(0) @db.Decimal(10, 2)
   compareAtPrice Decimal?         @db.Decimal(10, 2)
   stock          Int              @default(0)
@@ -85,6 +89,7 @@ model ProductVariant {
   productId String
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   name      String
+  nameAr    String?
   // null = inherit the parent product's price
   price     Decimal? @db.Decimal(10, 2)
   stock     Int      @default(0)
@@ -100,12 +105,14 @@ model ProductVariant {
 
 // A curated group of products sold together, often at a discount.
 model Bundle {
-  id          String       @id @default(cuid())
-  name        String
-  slug        String       @unique
-  description String
+  id            String       @id @default(cuid())
+  name          String
+  nameAr        String?
+  slug          String       @unique
+  description   String
+  descriptionAr String?
   // null = the bundle is sold at the sum of its items
-  price       Decimal?     @db.Decimal(10, 2)
+  price         Decimal?     @db.Decimal(10, 2)
   image       String?
   isActive    Boolean      @default(true)
   isFeatured  Boolean      @default(false)
@@ -169,6 +176,7 @@ model OrderItem {
   product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
   productId String?
   name      String
+  nameAr    String?
   image     String?
   price     Decimal  @default(0) @db.Decimal(10, 2)
   quantity  Int      @default(1)

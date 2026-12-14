@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useLocale } from "@/components/i18n/locale-provider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -24,6 +25,7 @@ import { registerSchema } from "@/lib/validations/auth";
 export function RegisterForm() {
   const router = useRouter();
   const [isPending, setPending] = useState(false);
+  const { t } = useLocale();
 
   const form = useForm<{ name: string; email: string; password: string }>({
     resolver: zodResolver(registerSchema),
@@ -43,25 +45,25 @@ export function RegisterForm() {
       setPending(false);
 
       if (!res.ok) {
-        toast.error(data.error ?? "Registration failed");
+        toast.error(data.error ?? t("auth.registrationFailed"));
         return;
       }
 
-      toast.success("Account created — signing you in…");
+      toast.success(t("auth.accountCreated"));
       router.push("/login?registered=1");
     } catch {
       setPending(false);
-      toast.error("Something went wrong. Please try again.");
+      toast.error(t("auth.genericError"));
     }
   };
 
   return (
-    <Card className="mx-auto w-full max-w-md">
+    <Card className="mx-auto w-full max-w-md rounded-2xl">
       <CardHeader>
-        <CardTitle className="text-2xl">Create an account</CardTitle>
-        <CardDescription>
-          Join Seamart to track orders and check out faster.
-        </CardDescription>
+        <CardTitle className="font-display text-2xl font-medium tracking-tight">
+          {t("auth.joinTheClub")}
+        </CardTitle>
+        <CardDescription>{t("auth.registerHint")}</CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>
@@ -71,7 +73,7 @@ export function RegisterForm() {
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Full name</FormLabel>
+                  <FormLabel>{t("auth.fullName")}</FormLabel>
                   <FormControl>
                     <Input placeholder="Jane Doe" {...field} />
                   </FormControl>
@@ -84,7 +86,7 @@ export function RegisterForm() {
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email</FormLabel>
+                  <FormLabel>{t("auth.email")}</FormLabel>
                   <FormControl>
                     <Input type="email" placeholder="you@example.com" {...field} />
                   </FormControl>
@@ -97,18 +99,18 @@ export function RegisterForm() {
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Password</FormLabel>
+                  <FormLabel>{t("auth.password")}</FormLabel>
                   <FormControl>
-                    <Input type="password" placeholder="At least 8 characters" {...field} />
+                    <Input type="password" placeholder={t("auth.passwordPlaceholder")} {...field} />
                   </FormControl>
-                  <FormDescription>Minimum 8 characters.</FormDescription>
+                  <FormDescription>{t("auth.passwordHint")}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
             />
             <Button type="submit" className="w-full" disabled={isPending}>
               {isPending && <Loader2 className="animate-spin" />}
-              Create account
+              {t("auth.createAccount")}
             </Button>
           </form>
         </Form>

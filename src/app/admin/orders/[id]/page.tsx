@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Mail, User as UserIcon } from "lucide-react";
+import { ArrowLeft, CreditCard, Mail, MapPin, User as UserIcon } from "lucide-react";
 
 import { OrderStatusBadge } from "@/components/customer/order-status-badge";
 import { OrderStatusSelect } from "@/components/admin/order-status-select";
+import { PageHeader } from "@/components/admin/page-header";
 import { ProductImage } from "@/components/shared/product-image";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -19,18 +19,25 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDateTime, formatPrice } from "@/lib/format";
+import { getTranslate } from "@/lib/i18n/get-t";
 import { prisma } from "@/lib/prisma";
 
-export const metadata: Metadata = {
-  title: "Order details",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTranslate();
+  return {
+    title: t("admin.orderDetails"),
+    robots: { index: false, follow: false },
+  };
+}
+
+export const dynamic = "force-dynamic";
 
 export default async function AdminOrderDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t } = await getTranslate();
   const { id } = await params;
 
   const order = await prisma.order.findUnique({
@@ -45,36 +52,34 @@ export default async function AdminOrderDetailPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <Button variant="ghost" size="sm" asChild>
-            <Link href="/admin/orders">
-              <ArrowLeft /> Back to orders
-            </Link>
-          </Button>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight">
-            {order.orderNumber}
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            Placed on {formatDateTime(order.createdAt)}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <OrderStatusBadge status={order.status} />
-          <OrderStatusSelect orderId={order.id} currentStatus={order.status} />
-        </div>
-      </div>
+      <PageHeader
+        title={order.orderNumber}
+        description={t("account.placedOn", { date: formatDateTime(order.createdAt) })}
+        actions={
+          <>
+            <Button variant="ghost" size="sm" asChild>
+              <Link href="/admin/orders">
+                <ArrowLeft /> {t("admin.orders")}
+              </Link>
+            </Button>
+            <div className="flex items-center gap-2">
+              <OrderStatusBadge status={order.status} />
+              <OrderStatusSelect orderId={order.id} currentStatus={order.status} />
+            </div>
+          </>
+        }
+      />
 
-      <div className="grid items-start gap-6 lg:grid-cols-3">
-        {/* Customer / shipping */}
-        <Card className="lg:col-span-1">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        {/* Customer & shipping */}
+        <Card>
           <CardHeader>
-            <CardTitle>Customer &amp; shipping</CardTitle>
+            <CardTitle className="text-base">{t("admin.customerAndShipping")}</CardTitle>
           </CardHeader>
-          <CardContent className="text-sm">
+          <CardContent className="space-y-4 text-sm">
             {order.user ? (
               <div className="flex items-center gap-3">
-                <div className="bg-muted flex size-9 items-center justify-center rounded-full">
+                <div className="bg-secondary flex size-9 items-center justify-center rounded-full">
                   <UserIcon className="size-4" />
                 </div>
                 <div className="min-w-0">
@@ -85,98 +90,111 @@ export default async function AdminOrderDetailPage({
                 </div>
               </div>
             ) : (
-              <p className="text-muted-foreground text-xs">
-                Account no longer exists. Order placed as guest.
-              </p>
+              <div className="flex items-center gap-3">
+                <div className="bg-secondary flex size-9 items-center justify-center rounded-full">
+                  <CreditCard className="size-4" />
+                </div>
+                <p className="text-muted-foreground text-xs">
+                  {t("admin.accountRemovedGuest")}
+                </p>
+              </div>
             )}
 
-            <Separator className="my-4" />
+            <Separator />
 
-            <div className="space-y-0.5">
-              <p className="font-medium">{order.fullName}</p>
-              <p className="text-muted-foreground">{order.email}</p>
-              {order.phone && <p className="text-muted-foreground">{order.phone}</p>}
+            <div className="flex items-start gap-3">
+              <MapPin className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+              <div className="space-y-0.5">
+                <p className="font-medium">
+                  {order.fullName}
+                  {order.phone ? ` · ${order.phone}` : ""}
+                </p>
+                <p className="text-muted-foreground">{order.email}</p>
+                <p className="text-muted-foreground">
+                  {order.address}
+                  <br />
+                  {order.city}
+                  {order.state ? `, ${order.state}` : ""}
+                  {order.postalCode ? ` ${order.postalCode}` : ""}
+                  <br />
+                  {order.country}
+                </p>
+              </div>
             </div>
-            <Separator className="my-4" />
-            <p className="text-muted-foreground">
-              {order.address}
-              <br />
-              {order.city}
-              {order.state ? `, ${order.state}` : ""}
-              {order.postalCode ? ` ${order.postalCode}` : ""}
-              <br />
-              {order.country}
-            </p>
           </CardContent>
         </Card>
 
         {/* Items */}
         <Card className="overflow-hidden py-0 lg:col-span-2">
           <CardHeader className="border-b">
-            <CardTitle>Items ({order.items.length})</CardTitle>
+            <CardTitle className="text-base">{t("account.items", { count: String(order.items.length) })}</CardTitle>
           </CardHeader>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Product</TableHead>
-                <TableHead>Price</TableHead>
-                <TableHead className="text-center">Qty</TableHead>
-                <TableHead className="text-right">Total</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {order.items.map((item) => (
-                <TableRow key={item.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 shrink-0">
-                        <ProductImage src={item.image} alt={item.name} />
-                      </div>
-                      <div className="min-w-0">
-                        <Link
-                          href={item.product ? `/admin/products/${item.productId}/edit` : "#"}
-                          className="line-clamp-1 font-medium hover:underline"
-                        >
-                          {item.name}
-                        </Link>
-                        {item.product && (
-                          <p className="text-muted-foreground text-xs">
-                            Link to product
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>{formatPrice(Number(item.price))}</TableCell>
-                  <TableCell className="text-center">{item.quantity}</TableCell>
-                  <TableCell className="text-right font-medium">
-                    {formatPrice(Number(item.total))}
-                  </TableCell>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("account.product")}</TableHead>
+                  <TableHead>{t("account.price")}</TableHead>
+                  <TableHead className="text-center">{t("account.qty")}</TableHead>
+                  <TableHead className="text-end">{t("account.totalCol")}</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          <div className="border-t p-6">
-            <dl className="ml-auto max-w-xs space-y-2 text-sm">
+              </TableHeader>
+              <TableBody>
+                {order.items.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 shrink-0">
+                          <ProductImage src={item.image} alt={item.name} />
+                        </div>
+                        <div className="min-w-0">
+                          <Link
+                            href={item.product ? `/products/${item.product.slug}` : "#"}
+                            className="line-clamp-1 font-medium hover:underline"
+                          >
+                            {item.name}
+                          </Link>
+                          {item.product && (
+                            <p className="text-muted-foreground text-xs">
+                              {t("admin.viewProductPage")}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>{formatPrice(Number(item.price))}</TableCell>
+                    <TableCell className="text-center">{item.quantity}</TableCell>
+                    <TableCell className="text-end font-medium">
+                      {formatPrice(Number(item.total))}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <div className="border-t p-5">
+            <dl className="ms-auto max-w-xs space-y-2 text-sm">
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Subtotal</dt>
+                <dt className="text-muted-foreground">{t("account.subtotal")}</dt>
                 <dd>{formatPrice(Number(order.subtotal))}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Shipping</dt>
-                <dd>{Number(order.shipping) === 0 ? "Free" : formatPrice(Number(order.shipping))}</dd>
+                <dt className="text-muted-foreground">{t("account.shipping")}</dt>
+                <dd>
+                  {Number(order.shipping) === 0 ? t("common.free") : formatPrice(Number(order.shipping))}
+                </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Tax</dt>
+                <dt className="text-muted-foreground">{t("account.tax")}</dt>
                 <dd>{formatPrice(Number(order.tax))}</dd>
               </div>
               <Separator />
               <div className="flex justify-between text-base font-semibold">
-                <dt>Total</dt>
+                <dt>{t("account.total")}</dt>
                 <dd>{formatPrice(Number(order.total))}</dd>
               </div>
               <p className="text-muted-foreground pt-1 text-xs">
-                Payment: pay on delivery
+                {t("admin.paymentMethod")}
               </p>
             </dl>
           </div>

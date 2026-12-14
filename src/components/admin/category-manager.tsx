@@ -7,6 +7,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
+import { ProductImage } from "@/components/shared/product-image";
+import { ImageUpload } from "@/components/admin/image-upload";
+import { useLocale } from "@/components/i18n/locale-provider";
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,7 +24,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -42,6 +45,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -52,12 +56,16 @@ import { categorySchema, type CategoryInput } from "@/lib/validations/category";
 interface CategoryRow {
   id: string;
   name: string;
+  nameAr: string | null;
   slug: string;
   description: string | null;
+  descriptionAr: string | null;
+  image: string | null;
   productCount: number;
 }
 
 export function CategoryManager() {
+  const { t } = useLocale();
   const router = useRouter();
   const [categories, setCategories] = useState<CategoryRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -83,13 +91,19 @@ export function CategoryManager() {
 
   const openCreate = () => {
     setEditing(null);
-    form.reset({ name: "", description: "" });
+    form.reset({ name: "", nameAr: "", description: "", descriptionAr: "", image: "" });
     setDialogOpen(true);
   };
 
   const openEdit = (category: CategoryRow) => {
     setEditing(category);
-    form.reset({ name: category.name, description: category.description ?? "" });
+    form.reset({
+      name: category.name,
+      nameAr: category.nameAr ?? "",
+      description: category.description ?? "",
+      descriptionAr: category.descriptionAr ?? "",
+      image: category.image ?? "",
+    });
     setDialogOpen(true);
   };
 
@@ -100,22 +114,28 @@ export function CategoryManager() {
         {
           method: editing ? "PUT" : "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(values),
+          body: JSON.stringify({
+            name: values.name,
+            nameAr: values.nameAr || undefined,
+            description: values.description,
+            descriptionAr: values.descriptionAr || undefined,
+            image: values.image || undefined,
+          }),
         },
       );
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        toast.error(data.error ?? "Something went wrong");
+        toast.error(data.error ?? t("admin.somethingWentWrong"));
         return;
       }
 
-      toast.success(editing ? "Category updated" : "Category created");
+      toast.success(editing ? t("admin.categoryUpdated") : t("admin.categoryCreated"));
       setDialogOpen(false);
       await load();
       router.refresh();
     } catch {
-      toast.error("Something went wrong");
+      toast.error(t("admin.somethingWentWrong"));
     }
   };
 
@@ -126,70 +146,79 @@ export function CategoryManager() {
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        toast.error(data.error ?? "Failed to delete category");
+        toast.error(data.error ?? t("admin.failedDeleteCategory"));
         setToDelete(null);
         return;
       }
 
-      toast.success("Category deleted");
+      toast.success(t("admin.categoryDeleted"));
       setToDelete(null);
       await load();
       router.refresh();
     } catch {
-      toast.error("Something went wrong");
+      toast.error(t("admin.somethingWentWrong"));
     }
   };
 
   return (
     <>
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Categories</h1>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-1.5">
+          <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+            {t("admin.categories")}
+          </h1>
           <p className="text-muted-foreground text-sm">
-            Organize your catalog into browsable groups.
+            {t("admin.categoriesDescription")}
           </p>
         </div>
         <Button onClick={openCreate}>
-          <Plus /> New category
+          <Plus /> {t("admin.newCategory")}
         </Button>
       </div>
 
-      <Card className="mt-6 overflow-hidden py-0">
-        <CardContent className="p-0">
+      <div className="rounded-xl border border-border bg-card">
+        <div className="overflow-x-auto">
           {loading ? (
             <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" /> Loading categories…
+              <Loader2 className="size-4 animate-spin" /> {t("admin.loadingCategories")}
             </div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Slug</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead>Products</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t("admin.name")}</TableHead>
+                  <TableHead>{t("admin.slug")}</TableHead>
+                  <TableHead>{t("admin.description")}</TableHead>
+                  <TableHead className="text-center">{t("admin.products")}</TableHead>
+                  <TableHead className="text-end">{t("admin.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {categories.map((category) => (
                   <TableRow key={category.id}>
-                    <TableCell className="font-medium">{category.name}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <div className="w-11 shrink-0 overflow-hidden rounded-md">
+                          <ProductImage src={category.image} alt={category.name} />
+                        </div>
+                        <span className="font-medium">{category.name}</span>
+                      </div>
+                    </TableCell>
                     <TableCell className="text-muted-foreground">
                       {category.slug}
                     </TableCell>
                     <TableCell className="text-muted-foreground max-w-xs truncate">
                       {category.description ?? "—"}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="text-center">
                       <Badge variant={category.productCount > 0 ? "default" : "secondary"}>
                         {category.productCount}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <div className="flex items-center justify-end gap-1">
                         <Button variant="outline" size="sm" onClick={() => openEdit(category)}>
-                          <Pencil /> Edit
+                          <Pencil /> {t("common.edit")}
                         </Button>
                         <AlertDialog
                           open={toDelete?.id === category.id}
@@ -208,20 +237,19 @@ export function CategoryManager() {
                           <AlertDialogContent>
                             <AlertDialogHeader>
                               <AlertDialogTitle>
-                                Delete “{toDelete?.name}”?
+                                {t("admin.deleteCategoryConfirm", { name: toDelete?.name ?? "" })}
                               </AlertDialogTitle>
                               <AlertDialogDescription>
-                                This cannot be undone. Categories with products cannot
-                                be deleted.
+                                {t("admin.deleteCategoryDescription")}
                               </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
                               <AlertDialogAction
                                 onClick={handleDelete}
                                 className="bg-destructive text-white hover:bg-destructive/90"
                               >
-                                Delete
+                                {t("common.delete")}
                               </AlertDialogAction>
                             </AlertDialogFooter>
                           </AlertDialogContent>
@@ -233,24 +261,26 @@ export function CategoryManager() {
                 {categories.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={5} className="text-muted-foreground py-12 text-center">
-                      No categories yet. Create your first one.
+                      {t("admin.noCategoriesYet")}
                     </TableCell>
                   </TableRow>
                 )}
               </TableBody>
             </Table>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit category" : "New category"}</DialogTitle>
+            <DialogTitle>
+              {editing ? t("admin.editCategory") : t("admin.newCategory")}
+            </DialogTitle>
             <DialogDescription>
               {editing
-                ? `Updating “${editing.name}”.`
-                : "Add a new category for your products."}
+                ? t("admin.updatingCategory", { name: editing.name })
+                : t("admin.newCategoryDescription")}
             </DialogDescription>
           </DialogHeader>
 
@@ -261,9 +291,27 @@ export function CategoryManager() {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Name</FormLabel>
+                    <FormLabel>{t("admin.name")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="Electronics" {...field} />
+                      <Input placeholder={t("admin.categoryNamePlaceholder")} {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="nameAr"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("admin.arabicName")}</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder={t("admin.arabicNamePlaceholder")}
+                        dir="rtl"
+                        {...field}
+                        value={field.value ?? ""}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -274,10 +322,47 @@ export function CategoryManager() {
                 name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Description</FormLabel>
+                    <FormLabel>{t("admin.description")}</FormLabel>
                     <FormControl>
-                      <Textarea rows={3} placeholder="Short description (optional)" {...field} />
+                      <Textarea rows={3} placeholder={t("admin.categoryDescriptionPlaceholder")} {...field} />
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="descriptionAr"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("admin.arabicDescription")}</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        rows={3}
+                        dir="rtl"
+                        placeholder={t("admin.arabicDescriptionPlaceholder")}
+                        {...field}
+                        value={field.value ?? ""}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="image"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("admin.coverImage")}</FormLabel>
+                    <FormControl>
+                      <ImageUpload
+                        value={field.value ? [field.value] : []}
+                        onChange={(images) => field.onChange(images[0] ?? "")}
+                        max={1}
+                      />
+                    </FormControl>
+                    <FormDescription>{t("admin.coverImageHint")}</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -288,10 +373,10 @@ export function CategoryManager() {
                   variant="outline"
                   onClick={() => setDialogOpen(false)}
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
                 <Button type="submit">
-                  {editing ? "Save changes" : "Create category"}
+                  {editing ? t("common.save") : t("admin.createCategory")}
                 </Button>
               </DialogFooter>
             </form>

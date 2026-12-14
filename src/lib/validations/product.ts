@@ -2,7 +2,9 @@ import { z } from "zod";
 
 export const productSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(200),
+  nameAr: z.string().trim().max(200).optional().nullable(),
   description: z.string().trim().min(1, "Description is required").max(5000),
+  descriptionAr: z.string().trim().max(5000).optional().nullable(),
   price: z.number().min(0.01, "Price must be greater than 0").max(1_000_000),
   compareAtPrice: z.number().min(0).max(1_000_000).optional().nullable(),
   stock: z.number().int("Stock must be a whole number").min(0).max(1_000_000),

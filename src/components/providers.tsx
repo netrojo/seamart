@@ -3,11 +3,27 @@
 import { SessionProvider } from "next-auth/react";
 import { Toaster } from "sonner";
 
-export function Providers({ children }: { children: React.ReactNode }) {
+import { LocaleProvider, useLocale } from "@/components/i18n/locale-provider";
+import type { Locale } from "@/lib/i18n/config";
+
+function ToasterPositioned() {
+  const { dir } = useLocale();
+  return <Toaster position={dir === "rtl" ? "bottom-left" : "bottom-right"} richColors />;
+}
+
+export function Providers({
+  locale,
+  children,
+}: {
+  locale: Locale;
+  children: React.ReactNode;
+}) {
   return (
     <SessionProvider>
-      {children}
-      <Toaster position="bottom-right" richColors />
+      <LocaleProvider initialLocale={locale}>
+        {children}
+        <ToasterPositioned />
+      </LocaleProvider>
     </SessionProvider>
   );
 }

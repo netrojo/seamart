@@ -1,29 +1,37 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft, ExternalLink, PackagePlus } from "lucide-react";
 
+import { PageHeader } from "@/components/admin/page-header";
 import { ProductForm } from "@/components/admin/product-form";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { getTranslate } from "@/lib/i18n/get-t";
 import { prisma } from "@/lib/prisma";
 import { toProductListItem } from "@/lib/serialize";
 
-export const metadata: Metadata = {
-  title: "Edit product",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTranslate();
+  return {
+    title: t("admin.editProduct"),
+    robots: { index: false, follow: false },
+  };
+}
+
+export const dynamic = "force-dynamic";
 
 export default async function EditProductPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t } = await getTranslate();
   const { id } = await params;
 
   const [product, categories] = await Promise.all([
     prisma.product.findUnique({
       where: { id },
-      include: { category: { select: { id: true, name: true, slug: true } } },
+      include: { category: { select: { id: true, name: true, nameAr: true, slug: true } } },
     }),
     prisma.category.findMany({
       orderBy: { name: "asc" },
@@ -35,20 +43,30 @@ export default async function EditProductPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold tracking-tight">Edit product</h1>
-        <Button asChild variant="outline">
-          <Link href={`/admin/products/${product.id}/variants`}>Manage options</Link>
-        </Button>
-      </div>
-      <Card>
-        <CardContent>
-          <ProductForm
-            product={toProductListItem(product)}
-            categories={categories}
-          />
-        </CardContent>
-      </Card>
+      <PageHeader
+        title={product.name}
+        description={`/products/${product.slug}`}
+        actions={
+          <>
+            <Button variant="ghost" size="sm" asChild>
+              <Link href="/admin/products">
+                <ArrowLeft /> {t("admin.products")}
+              </Link>
+            </Button>
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/products/${product.slug}`} target="_blank">
+                <ExternalLink /> {t("admin.viewInStore")}
+              </Link>
+            </Button>
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/admin/products/${product.id}/variants`}>
+                <PackagePlus /> {t("admin.manageOptions")}
+              </Link>
+            </Button>
+          </>
+        }
+      />
+      <ProductForm product={toProductListItem(product)} categories={categories} />
     </div>
   );
 }

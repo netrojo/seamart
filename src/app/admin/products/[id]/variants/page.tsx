@@ -1,23 +1,32 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+import { ArrowLeft, Boxes } from "lucide-react";
 
+import { PageHeader } from "@/components/admin/page-header";
 import { VariantManager } from "@/components/admin/variant-manager";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatPrice } from "@/lib/format";
+import { getTranslate } from "@/lib/i18n/get-t";
 import { prisma } from "@/lib/prisma";
 
-export const metadata: Metadata = {
-  title: "Product options",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTranslate();
+  return {
+    title: t("admin.productOptions"),
+    robots: { index: false, follow: false },
+  };
+}
+
+export const dynamic = "force-dynamic";
 
 export default async function AdminVariantsPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t } = await getTranslate();
   const { id } = await params;
 
   const product = await prisma.product.findUnique({
@@ -32,6 +41,7 @@ export default async function AdminVariantsPage({
   const variants = product.variants.map((v) => ({
     id: v.id,
     name: v.name,
+    nameAr: v.nameAr,
     price: v.price != null ? Number(v.price) : null,
     stock: v.stock,
     sku: v.sku,
@@ -39,22 +49,34 @@ export default async function AdminVariantsPage({
   }));
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <Link
-        href={`/admin/products/${product.id}/edit`}
-        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
-      >
-        <ChevronLeft className="size-4" />
-        Back to {product.name}
-      </Link>
+    <div className="space-y-6">
+      <PageHeader
+        title={t("admin.productOptions")}
+        description={
+          <>
+            {t("admin.variantsIntro")} <strong>{product.name}</strong>
+            {t("admin.variantsBasePrice", { price: formatPrice(Number(product.price)) })}
+          </>
+        }
+        actions={
+          <Button variant="ghost" size="sm" asChild>
+            <Link href={`/admin/products/${product.id}/edit`}>
+              <ArrowLeft /> {t("admin.backToProduct")}
+            </Link>
+          </Button>
+        }
+      />
 
       <Card>
-        <CardContent>
-          <h2 className="font-semibold">Product options</h2>
-          <p className="text-muted-foreground mt-1 mb-4 text-sm">
-            Variants like size, color or finish. The base price is{" "}
-            {formatPrice(Number(product.price))}.
-          </p>
+        <CardContent className="p-5">
+          <div className="mb-4 flex items-center gap-3">
+            <div className="bg-primary/10 text-primary flex size-10 items-center justify-center rounded-xl">
+              <Boxes className="size-5" />
+            </div>
+            <p className="text-sm text-muted-foreground">
+              {t("admin.variantsHelp")}
+            </p>
+          </div>
           <VariantManager productId={product.id} initialVariants={variants} />
         </CardContent>
       </Card>

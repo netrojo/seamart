@@ -15,21 +15,34 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { auth } from "@/auth";
+import { getTranslate } from "@/lib/i18n/get-t";
+import { localized } from "@/lib/i18n/localize";
 import { formatDateTime, formatPrice } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
-
-export const metadata: Metadata = {
-  title: "Order details",
-  robots: { index: false, follow: false },
-};
 
 interface OrderDetailPageProps {
   params: Promise<{ id: string }>;
 }
 
+export async function generateMetadata({ params }: OrderDetailPageProps): Promise<Metadata> {
+  const { id } = await params;
+  const { t } = await getTranslate();
+  const order = await prisma.order.findFirst({
+    where: { id },
+    select: { orderNumber: true },
+  });
+  return {
+    title: order
+      ? t("meta.orderDetailTitle", { number: order.orderNumber })
+      : t("meta.ordersTitle"),
+    robots: { index: false, follow: false },
+  };
+}
+
 export default async function OrderDetailPage({ params }: OrderDetailPageProps) {
   const session = await auth();
   if (!session?.user) redirect("/login");
+  const { t, locale } = await getTranslate();
 
   const { id } = await params;
 
@@ -44,22 +57,24 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
   if (!order || order.userId !== session.user.id) notFound();
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-muted-foreground text-sm">Order</p>
-          <h1 className="text-3xl font-bold tracking-tight">{order.orderNumber}</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Placed on {formatDateTime(order.createdAt)}
+          <p className="kicker text-primary">{t("account.order")}</p>
+          <h1 className="font-display mt-2 text-4xl font-medium tracking-tight sm:text-5xl">
+            {order.orderNumber}
+          </h1>
+          <p className="text-muted-foreground mt-2 text-sm">
+            {t("account.placedOn", { date: formatDateTime(order.createdAt) })}
           </p>
         </div>
         <OrderStatusBadge status={order.status} />
       </div>
 
-      <div className="mt-8 grid gap-6 md:grid-cols-2">
-        <Card>
+      <div className="mt-10 grid gap-6 md:grid-cols-2">
+        <Card className="rounded-2xl">
           <CardHeader>
-            <CardTitle>Shipping details</CardTitle>
+            <CardTitle className="font-display text-lg font-medium">{t("account.shippingDetails")}</CardTitle>
           </CardHeader>
           <CardContent className="text-sm">
             <p className="font-medium">{order.fullName}</p>
@@ -78,48 +93,50 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="rounded-2xl">
           <CardHeader>
-            <CardTitle>Payment summary</CardTitle>
+            <CardTitle className="font-display text-lg font-medium">{t("account.paymentSummary")}</CardTitle>
           </CardHeader>
           <CardContent>
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Subtotal</dt>
-                <dd>{formatPrice(Number(order.subtotal))}</dd>
+                <dt className="text-muted-foreground">{t("account.subtotal")}</dt>
+                <dd className="tabular-nums">{formatPrice(Number(order.subtotal), locale)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Shipping</dt>
-                <dd>{Number(order.shipping) === 0 ? "Free" : formatPrice(Number(order.shipping))}</dd>
+                <dt className="text-muted-foreground">{t("account.shipping")}</dt>
+                <dd className="tabular-nums">{Number(order.shipping) === 0 ? t("common.free") : formatPrice(Number(order.shipping), locale)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Tax</dt>
-                <dd>{formatPrice(Number(order.tax))}</dd>
+                <dt className="text-muted-foreground">{t("account.tax")}</dt>
+                <dd className="tabular-nums">{formatPrice(Number(order.tax), locale)}</dd>
               </div>
               <Separator />
-              <div className="flex justify-between text-base font-semibold">
-                <dt>Total</dt>
-                <dd>{formatPrice(Number(order.total))}</dd>
+              <div className="flex justify-between font-display text-base font-semibold">
+                <dt>{t("account.total")}</dt>
+                <dd className="tabular-nums">{formatPrice(Number(order.total), locale)}</dd>
               </div>
-              <p className="text-muted-foreground pt-1 text-xs">
-                Payment method: Pay on delivery
+              <p className="text-muted-foreground pt-1 font-mono text-[11px] uppercase tracking-[0.12em]">
+                {t("account.payOnDelivery")}
               </p>
             </dl>
           </CardContent>
         </Card>
       </div>
 
-      <Card className="mt-6 overflow-hidden py-0">
+      <Card className="mt-6 rounded-2xl py-0 overflow-hidden">
         <CardHeader>
-          <CardTitle>Items ({order.items.length})</CardTitle>
+          <CardTitle className="font-display text-lg font-medium">
+            {t("account.items", { count: String(order.items.length) })}
+          </CardTitle>
         </CardHeader>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Product</TableHead>
-              <TableHead>Price</TableHead>
-              <TableHead className="text-center">Qty</TableHead>
-              <TableHead className="text-right">Total</TableHead>
+              <TableHead>{t("account.product")}</TableHead>
+              <TableHead>{t("account.price")}</TableHead>
+              <TableHead className="text-center">{t("account.qty")}</TableHead>
+              <TableHead className="text-end">{t("account.totalCol")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -128,22 +145,26 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
                 <TableCell>
                   <div className="flex items-center gap-3">
                     <div className="w-14 shrink-0">
-                      <ProductImage src={item.image} alt={item.name} />
+                      <ProductImage
+                        src={item.image}
+                        alt={localized(locale, item.name, item.nameAr)}
+                        className="rounded-lg"
+                      />
                     </div>
                     <div className="min-w-0">
                       <Link
                         href={item.product ? `/products/${item.product.slug}` : "#"}
-                        className="line-clamp-1 font-medium hover:underline"
+                        className="font-display line-clamp-1 text-base font-medium hover:text-primary"
                       >
-                        {item.name}
+                        {localized(locale, item.name, item.nameAr)}
                       </Link>
                     </div>
                   </div>
                 </TableCell>
-                <TableCell>{formatPrice(Number(item.price))}</TableCell>
-                <TableCell className="text-center">{item.quantity}</TableCell>
-                <TableCell className="text-right font-medium">
-                  {formatPrice(Number(item.total))}
+                <TableCell className="tabular-nums">{formatPrice(Number(item.price), locale)}</TableCell>
+                <TableCell className="text-center tabular-nums">{item.quantity}</TableCell>
+                <TableCell className="text-end font-medium tabular-nums">
+                  {formatPrice(Number(item.total), locale)}
                 </TableCell>
               </TableRow>
             ))}

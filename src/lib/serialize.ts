@@ -2,15 +2,17 @@ import type { Bundle, Category, Order, OrderItem, Product } from "@prisma/client
 import type { BundleListItem, ProductListItem } from "@/types";
 
 type ProductWithCategory = Product & {
-  category?: Pick<Category, "id" | "name" | "slug"> | null;
+  category?: Pick<Category, "id" | "name" | "nameAr" | "slug"> | null;
 };
 
 export function toProductListItem(product: ProductWithCategory): ProductListItem {
   return {
     id: product.id,
     name: product.name,
+    nameAr: product.nameAr,
     slug: product.slug,
     description: product.description,
+    descriptionAr: product.descriptionAr,
     price: Number(product.price),
     compareAtPrice: product.compareAtPrice ? Number(product.compareAtPrice) : null,
     stock: product.stock,
@@ -23,6 +25,7 @@ export function toProductListItem(product: ProductWithCategory): ProductListItem
       ? {
           id: product.category.id,
           name: product.category.name,
+          nameAr: product.category.nameAr,
           slug: product.category.slug,
         }
       : null,
@@ -37,7 +40,7 @@ export function toProductListItems(products: ProductWithCategory[]): ProductList
 type BundleItemWithProduct = {
   productId: string;
   quantity: number;
-  product: { name: string; slug: string; price: { toNumber(): number }; images: string[] };
+  product: { name: string; nameAr: string | null; slug: string; price: { toNumber(): number }; images: string[] };
 };
 type BundleWithItems = Bundle & { items: BundleItemWithProduct[] };
 
@@ -52,8 +55,10 @@ export function toBundleListItems(bundles: BundleWithItems[]): BundleListItem[] 
     return {
       id: b.id,
       name: b.name,
+      nameAr: b.nameAr,
       slug: b.slug,
       description: b.description,
+      descriptionAr: b.descriptionAr,
       price: b.price != null ? Number(b.price) : null,
       image: b.image,
       isActive: b.isActive,
@@ -62,6 +67,7 @@ export function toBundleListItems(bundles: BundleWithItems[]): BundleListItem[] 
         productId: i.productId,
         quantity: i.quantity,
         productName: i.product.name,
+        productNameAr: i.product.nameAr,
         productSlug: i.product.slug,
         productPrice: Number(i.product.price),
         productImage: i.product.images[0] ?? null,
@@ -83,6 +89,7 @@ function serializeOrderItem(item: OrderItemWithProduct) {
     id: item.id,
     productId: item.productId,
     name: item.name,
+    nameAr: item.nameAr,
     image: item.image,
     price: Number(item.price),
     quantity: item.quantity,

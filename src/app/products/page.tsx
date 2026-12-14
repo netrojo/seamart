@@ -6,15 +6,16 @@ import { ProductCard } from "@/components/shared/product-card";
 import { ProductFilters } from "@/components/storefront/product-filters";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
+import { getTranslate } from "@/lib/i18n/get-t";
 import { prisma } from "@/lib/prisma";
-import { buildProductWhere, PRODUCTS_PER_PAGE, SORT_MAP, type ProductSort } from "@/lib/product-query";
+import {
+  buildProductWhere,
+  localizedNameSort,
+  PRODUCTS_PER_PAGE,
+  SORT_MAP,
+  type ProductSort,
+} from "@/lib/product-query";
 import { toProductListItems } from "@/lib/serialize";
-
-export const metadata: Metadata = {
-  title: "Shop",
-  description: "Browse our full catalog with search, filtering and sorting.",
-};
 
 interface CatalogSearchParams {
   q?: string;
@@ -25,6 +26,14 @@ interface CatalogSearchParams {
   page?: string;
 }
 
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTranslate();
+  return {
+    title: t("products.title"),
+    description: t("meta.productsDescription"),
+  };
+}
+
 export const revalidate = 60;
 
 export default async function ProductsPage({
@@ -33,6 +42,7 @@ export default async function ProductsPage({
   searchParams: Promise<CatalogSearchParams>;
 }) {
   const sp = await searchParams;
+  const { t, locale } = await getTranslate();
   const q = (sp.q ?? "").trim();
   const category = sp.category ?? "";
   const min = sp.min ? Number(sp.min) : undefined;
@@ -41,7 +51,7 @@ export default async function ProductsPage({
   const page = Math.max(1, Number(sp.page) || 1);
 
   const where = buildProductWhere({ q, category, min, max });
-  const orderBy = SORT_MAP[sort] ?? SORT_MAP.featured;
+  const orderBy = sort === "name" ? localizedNameSort(locale) : SORT_MAP[sort] ?? SORT_MAP.featured;
 
   const [products, total, categories] = await Promise.all([
     prisma.product.findMany({
@@ -49,55 +59,55 @@ export default async function ProductsPage({
       orderBy,
       skip: (page - 1) * PRODUCTS_PER_PAGE,
       take: PRODUCTS_PER_PAGE,
-      include: { category: { select: { id: true, name: true, slug: true } } },
+      include: { category: { select: { id: true, name: true, nameAr: true, slug: true } } },
     }),
     prisma.product.count({ where }),
     prisma.category.findMany({
       orderBy: { name: "asc" },
-      select: { id: true, name: true },
+      select: { id: true, name: true, nameAr: true },
     }),
   ]);
 
   const totalPages = Math.ceil(total / PRODUCTS_PER_PAGE);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-bold tracking-tight">Shop</h1>
+    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+      <p className="kicker text-primary">{t("products.kicker")}</p>
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+        <h1 className="font-display text-4xl font-medium tracking-tight sm:text-5xl">
+          {q ? t("products.resultsFor", { query: q }) : t("products.title")}
+        </h1>
         <p className="text-muted-foreground text-sm">
-          {total} product{total === 1 ? "" : "s"}
-          {q && (
-            <>
-              {" "}
-              matching <span className="font-medium text-foreground">“{q}”</span>
-            </>
-          )}
+          {total === 1
+            ? t("products.countProductsOne", { count: String(total) })
+            : t("products.countProducts", { count: String(total) })}
         </p>
       </div>
 
       {/* Search */}
-      <form action="/products" method="get" className="relative mt-6 md:max-w-md">
-        <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+      <form action="/products" method="get" className="relative mt-8 md:max-w-lg">
+        <Search className="text-muted-foreground absolute top-1/2 start-4 size-4 -translate-y-1/2" />
         <Input
           name="q"
           type="search"
-          placeholder="Search products…"
+          placeholder={t("products.searchPlaceholder")}
           defaultValue={q}
-          className="pl-9 pr-24"
+          className="h-11 rounded-full ps-11 pe-24"
         />
-        <Button type="submit" size="sm" className="absolute top-1 right-1 h-7">
-          Search
+        <Button
+          type="submit"
+          size="sm"
+          className="absolute top-1 end-1 h-9 rounded-full px-4 font-mono text-xs uppercase tracking-[0.14em]"
+        >
+          {t("products.search")}
         </Button>
       </form>
 
-      <div className="mt-8 grid gap-10 lg:grid-cols-[260px_1fr]">
-        {/* Filters */}
-        <aside className="lg:sticky lg:top-20 lg:self-start">
+      <div className="mt-10 grid gap-8 lg:grid-cols-[280px_1fr]">
+        <aside className="lg:sticky lg:top-24 lg:self-start">
           <ProductFilters categories={categories} />
-          <Separator className="my-5 lg:hidden" />
         </aside>
 
-        {/* Grid */}
         {products.length > 0 ? (
           <div className="flex flex-col gap-10">
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
@@ -108,10 +118,10 @@ export default async function ProductsPage({
             <Pagination page={page} totalPages={totalPages} />
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-xl border py-24 text-center">
-            <p className="font-semibold">No products found</p>
+          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-card py-24 text-center">
+            <p className="font-display text-2xl font-medium">{t("products.nothingHere")}</p>
             <p className="text-muted-foreground text-sm">
-              Try adjusting your search or filters.
+              {t("products.nothingHereHint")}
             </p>
           </div>
         )}

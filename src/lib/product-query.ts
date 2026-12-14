@@ -13,6 +13,12 @@ export const SORT_MAP: Record<
   name: [{ name: "asc" }],
 };
 
+export function localizedNameSort(locale: "ar" | "en"): Prisma.ProductOrderByWithRelationInput[] {
+  return locale === "ar"
+    ? [{ nameAr: { sort: "asc", nulls: "last" } }, { name: "asc" }]
+    : [{ name: "asc" }];
+}
+
 export const PRODUCTS_PER_PAGE = 12;
 
 export function buildProductWhere(input: {
@@ -30,7 +36,9 @@ export function buildProductWhere(input: {
   if (q) {
     where.OR = [
       { name: { contains: q, mode: "insensitive" } },
+      { nameAr: { contains: q, mode: "insensitive" } },
       { description: { contains: q, mode: "insensitive" } },
+      { descriptionAr: { contains: q, mode: "insensitive" } },
       { sku: { contains: q, mode: "insensitive" } },
     ];
   }

@@ -38,7 +38,7 @@ export async function GET(request: Request) {
       orderBy,
       skip: (page - 1) * perPage,
       take: perPage,
-      include: { category: { select: { id: true, name: true, slug: true } } },
+      include: { category: { select: { id: true, name: true, nameAr: true, slug: true } } },
     }),
     prisma.product.count({ where }),
   ]);
@@ -91,7 +91,7 @@ export async function POST(request: Request) {
         compareAtPrice: parsed.data.compareAtPrice ?? null,
         categoryId: parsed.data.categoryId || null,
       },
-      include: { category: { select: { id: true, name: true, slug: true } } },
+      include: { category: { select: { id: true, name: true, nameAr: true, slug: true } } },
     });
 
     return NextResponse.json({ product: toProductListItems([product])[0] }, { status: 201 });

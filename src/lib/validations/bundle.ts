@@ -2,8 +2,10 @@ import { z } from "zod";
 
 export const bundleSchema = z.object({
   name: z.string().trim().min(1, "Bundle name is required").max(160),
+  nameAr: z.string().trim().max(160).optional().nullable(),
   slug: z.string().trim().max(200).optional(),
   description: z.string().trim().max(5000).optional(),
+  descriptionAr: z.string().trim().max(5000).optional().nullable(),
   price: z.number().min(0).optional().nullable(),
   image: z.string().trim().max(2000).optional().nullable(),
   isActive: z.boolean().optional(),

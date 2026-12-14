@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { Prisma } from "@prisma/client";
 
+import { PageHeader } from "@/components/admin/page-header";
+import { Pagination } from "@/components/shared/pagination";
 import { OrderStatusBadge } from "@/components/customer/order-status-badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -12,74 +15,120 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDateTime, formatPrice } from "@/lib/format";
+import { getTranslate } from "@/lib/i18n/get-t";
+import type { MessageKey } from "@/lib/i18n/core";
 import { prisma } from "@/lib/prisma";
 import { ORDER_STATUSES } from "@/lib/validations/order";
+import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = {
-  title: "Orders",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTranslate();
+  return {
+    title: t("admin.orders"),
+    robots: { index: false, follow: false },
+  };
+}
+
+export const dynamic = "force-dynamic";
+
+const PAGE_SIZE = 15;
 
 export default async function AdminOrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; page?: string }>;
 }) {
+  const { t } = await getTranslate();
   const sp = await searchParams;
   const status = sp.status ?? "all";
+  const requestedPage = Number(sp.page ?? "1");
+  const page = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
 
-  const orders = await prisma.order.findMany({
-    where: status === "all" ? {} : { status: status as (typeof ORDER_STATUSES)[number] },
-    orderBy: { createdAt: "desc" },
-    take: 100,
-    select: {
-      id: true,
-      orderNumber: true,
-      fullName: true,
-      email: true,
-      status: true,
-      total: true,
-      createdAt: true,
-    },
-  });
+  const where: Prisma.OrderWhereInput =
+    status === "all" ? {} : { status: status as (typeof ORDER_STATUSES)[number] };
 
-  const tabs = ["all", ...ORDER_STATUSES];
+  const [total, statusCounts, orders] = await Promise.all([
+    prisma.order.count({ where }),
+    prisma.order.groupBy({
+      by: ["status"],
+      _count: true,
+    }),
+    prisma.order.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      select: {
+        id: true,
+        orderNumber: true,
+        fullName: true,
+        email: true,
+        status: true,
+        total: true,
+        createdAt: true,
+      },
+    }),
+  ]);
+
+  const countFor = (value: string) =>
+    statusCounts.find((row) => row.status === value)?._count ?? 0;
+
+  const tabs = ["all", ...ORDER_STATUSES] as const;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Orders</h1>
-        <p className="text-muted-foreground text-sm">
-          {orders.length} shown · newest first
-        </p>
-      </div>
+      <PageHeader
+        title={t("admin.orders")}
+        description={
+          total === 1
+            ? t("admin.orderCountSingular", { count: String(total) })
+            : t("admin.orderCounts", { count: String(total) })
+        }
+      />
 
-      <div className="flex flex-wrap items-center gap-2">
-        {tabs.map((tab) => (
-          <Link
-            key={tab}
-            href={`/admin/orders?status=${tab}`}
-            className={
-              status === tab
-                ? "bg-primary text-primary-foreground rounded-md px-3 py-1.5 text-sm font-medium"
-                : "hover:bg-muted text-muted-foreground rounded-md border px-3 py-1.5 text-sm font-medium"
-            }
-          >
-            {tab.charAt(0) + tab.slice(1).toLowerCase()}
-          </Link>
-        ))}
-      </div>
+      <nav className="flex flex-wrap gap-2" aria-label={t("admin.filterOrdersByStatus")}>
+        {tabs.map((tab) => {
+          const count = tab === "all" ? undefined : countFor(tab);
+          const active = status === tab;
+          return (
+            <Link
+              key={tab}
+              href={`/admin/orders?${new URLSearchParams({ status: tab, page: "1" })}`}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
+                active
+                  ? "bg-primary text-primary-foreground"
+                  : "border border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+              )}
+            >
+              {tab === "all" ? t("admin.all") : t(`orderStatus.${tab}` as MessageKey)}
+              {count !== undefined && (
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 font-mono text-[10px] tabular-nums",
+                    active ? "bg-primary-foreground/20" : "bg-muted",
+                  )}
+                >
+                  {count}
+                </span>
+              )}
+            </Link>
+          );
+        })}
+      </nav>
 
-      <Card className="overflow-hidden py-0">
-        <CardContent className="p-0">
+      <div className="rounded-xl border border-border bg-card">
+        <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Order</TableHead>
-                <TableHead>Customer</TableHead>
-                <TableHead>Placed</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Total</TableHead>
+                <TableHead>{t("admin.order")}</TableHead>
+                <TableHead>{t("admin.customer")}</TableHead>
+                <TableHead>{t("account.placed")}</TableHead>
+                <TableHead>{t("admin.status")}</TableHead>
+                <TableHead className="text-end">{t("admin.total")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -88,7 +137,7 @@ export default async function AdminOrdersPage({
                   <TableCell>
                     <Link
                       href={`/admin/orders/${order.id}`}
-                      className="font-medium hover:underline"
+                      className="text-primary font-medium hover:underline"
                     >
                       {order.orderNumber}
                     </Link>
@@ -103,22 +152,31 @@ export default async function AdminOrdersPage({
                   <TableCell>
                     <OrderStatusBadge status={order.status} />
                   </TableCell>
-                  <TableCell className="text-right font-medium">
+                  <TableCell className="text-end font-medium">
                     {formatPrice(Number(order.total))}
                   </TableCell>
                 </TableRow>
               ))}
-              {orders.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-muted-foreground py-12 text-center">
-                    No orders found for this filter.
-                  </TableCell>
-                </TableRow>
-              )}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
+
+      {orders.length === 0 && (
+        <p className="text-muted-foreground rounded-xl border border-dashed p-10 text-center text-sm">
+          {t("admin.noOrdersFound")}
+          {status !== "all" ? t("admin.forThisFilter") : ""}.
+        </p>
+      )}
+
+      <div className="flex items-center justify-center">
+        <Pagination page={page} totalPages={totalPages} />
+      </div>
+
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <Badge variant="secondary">{t("admin.tip")}</Badge>
+        {t("admin.ordersTip")}
+      </div>
     </div>
   );
 }

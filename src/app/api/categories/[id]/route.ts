@@ -57,6 +57,8 @@ export async function PUT(request: Request, context: RouteContext) {
         name: parsed.data.name,
         slug,
         description: parsed.data.description ?? null,
+        descriptionAr: parsed.data.descriptionAr ?? null,
+        nameAr: parsed.data.nameAr ?? null,
         image: parsed.data.image ?? null,
       },
     });

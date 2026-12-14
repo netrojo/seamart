@@ -27,8 +27,10 @@ export async function GET(request: Request) {
     categories: categories.map((c) => ({
       id: c.id,
       name: c.name,
+      nameAr: c.nameAr,
       slug: c.slug,
       description: c.description,
+      descriptionAr: c.descriptionAr,
       image: c.image,
       productCount: c._count.products,
       createdAt: c.createdAt.toISOString(),
@@ -71,8 +73,10 @@ export async function POST(request: Request) {
     const category = await prisma.category.create({
       data: {
         name: parsed.data.name,
+        nameAr: parsed.data.nameAr ?? null,
         slug,
         description: parsed.data.description ?? null,
+        descriptionAr: parsed.data.descriptionAr ?? null,
         image: parsed.data.image ?? null,
       },
     });

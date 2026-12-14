@@ -10,18 +10,23 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { auth } from "@/auth";
+import { getTranslate } from "@/lib/i18n/get-t";
 import { formatDate } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { serializeOrder } from "@/lib/serialize";
 
-export const metadata: Metadata = {
-  title: "My account",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTranslate();
+  return {
+    title: t("meta.accountTitle"),
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function AccountPage() {
   const session = await auth();
   if (!session?.user) redirect("/login?callbackUrl=/account");
+  const { t } = await getTranslate();
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
@@ -42,43 +47,48 @@ export default async function AccountPage() {
   });
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <h1 className="text-3xl font-bold tracking-tight">My account</h1>
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12 overflow-x-hidden w-full">
+      <p className="kicker text-primary">
+        {t("account.hello", { name: user?.name?.split(" ")[0] ?? t("account.there") })}
+      </p>
+      <h1 className="font-display mt-3 text-3xl font-medium tracking-tight sm:text-4xl lg:text-5xl">
+        {t("account.title")}
+      </h1>
 
-      <div className="mt-8 grid gap-6 md:grid-cols-[280px_1fr]">
+      <div className="mt-6 grid min-w-0 gap-4 sm:mt-8 sm:gap-6 md:grid-cols-[280px_1fr]">
         {/* Profile card */}
-        <Card className="h-fit">
-          <CardContent>
+        <Card className="h-fit rounded-2xl">
+          <CardContent className="p-4 sm:p-6">
             <div className="flex flex-col items-center gap-3 text-center">
-              <Avatar className="size-16">
-                <AvatarFallback className="text-lg">
+              <Avatar className="size-16 rounded-full">
+                <AvatarFallback className="bg-primary font-display text-lg font-medium text-primary-foreground">
                   {user?.name?.charAt(0).toUpperCase() ?? "U"}
                 </AvatarFallback>
               </Avatar>
               <div>
-                <p className="font-semibold">{user?.name}</p>
-                <Badge variant="secondary" className="mt-1">
-                  {user?.role === "ADMIN" ? "Administrator" : "Customer"}
+                <p className="font-display text-lg font-medium sm:text-xl">{user?.name}</p>
+                <Badge variant="secondary" className="mt-1.5 rounded-full font-mono text-[10px] uppercase tracking-[0.12em]">
+                  {user?.role === "ADMIN" ? t("account.administrator") : t("account.customer")}
                 </Badge>
               </div>
               <p className="text-muted-foreground flex items-center gap-1.5 text-xs break-all">
-                <Mail className="size-3.5" />
-                {user?.email}
+                <Mail className="size-3.5 shrink-0" />
+                <span className="min-w-0 break-all">{user?.email}</span>
               </p>
               <Separator />
-              <dl className="w-full space-y-1 text-sm">
+              <dl className="w-full space-y-1.5 text-sm">
                 <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Member since</dt>
-                  <dd>{user ? formatDate(user.createdAt) : "—"}</dd>
+                  <dt className="text-muted-foreground">{t("account.memberSince")}</dt>
+                  <dd className="font-medium tabular-nums">{user ? formatDate(user.createdAt) : "—"}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Orders</dt>
-                  <dd>{user?._count.orders}</dd>
+                  <dt className="text-muted-foreground">{t("account.orders")}</dt>
+                  <dd className="font-medium tabular-nums">{user?._count.orders}</dd>
                 </div>
               </dl>
-              <Button variant="outline" asChild className="w-full">
+              <Button variant="outline" asChild className="w-full rounded-full">
                 <Link href="/products">
-                  <ShoppingBag /> Continue shopping
+                  <ShoppingBag /> {t("account.continueShopping")}
                 </Link>
               </Button>
             </div>
@@ -86,17 +96,17 @@ export default async function AccountPage() {
         </Card>
 
         {/* Recent orders */}
-        <Card>
-          <CardContent>
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold">Recent orders</h2>
-              <Button variant="ghost" size="sm" asChild>
+        <Card className="min-w-0 w-full overflow-hidden rounded-2xl">
+          <CardContent className="p-4 sm:p-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <h2 className="font-display text-lg font-medium tracking-tight sm:text-xl">{t("account.recentOrders")}</h2>
+              <Button variant="ghost" size="sm" asChild className="self-start font-mono text-xs uppercase tracking-[0.14em] sm:self-auto">
                 <Link href="/account/orders">
-                  View all <ChevronRight />
+                  {t("account.viewAll")} <ChevronRight />
                 </Link>
               </Button>
             </div>
-            <div className="mt-4">
+            <div className="mt-4 -mx-4 w-[calc(100%+2rem)] max-w-[calc(100%+2rem)] overflow-x-auto px-4 sm:mx-0 sm:w-full sm:max-w-full sm:px-0" data-orders-scroll>
               <OrderHistoryTable
                 orders={orders.map((o) => ({
                   id: o.id,

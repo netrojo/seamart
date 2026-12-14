@@ -5,7 +5,10 @@ const nextConfig: NextConfig = {
   // generated client is resolved at runtime from node_modules.
   serverExternalPackages: ["@prisma/client", "prisma"],
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }],
+    remotePatterns: [
+      { protocol: "https", hostname: "images.unsplash.com" },
+      { protocol: "https", hostname: "**" },
+    ],
   },
 };
 

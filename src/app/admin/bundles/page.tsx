@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { ExternalLink, Plus } from "lucide-react";
 
 import { DeleteBundleButton } from "@/components/admin/delete-bundle-button";
+import { PageHeader } from "@/components/admin/page-header";
 import { ProductImage } from "@/components/shared/product-image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -16,14 +16,21 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatPrice } from "@/lib/format";
+import { getTranslate } from "@/lib/i18n/get-t";
 import { prisma } from "@/lib/prisma";
 
-export const metadata: Metadata = {
-  title: "Bundles",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTranslate();
+  return {
+    title: t("admin.bundles"),
+    robots: { index: false, follow: false },
+  };
+}
+
+export const dynamic = "force-dynamic";
 
 export default async function AdminBundlesPage() {
+  const { t } = await getTranslate();
   const bundles = await prisma.bundle.findMany({
     orderBy: { createdAt: "desc" },
     include: {
@@ -31,30 +38,32 @@ export default async function AdminBundlesPage() {
     },
   });
 
+  const activeCount = bundles.filter((b) => b.isActive).length;
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Bundles</h1>
-          <p className="text-muted-foreground text-sm">{bundles.length} bundles</p>
-        </div>
-        <Button asChild>
-          <Link href="/admin/bundles/new">
-            <Plus /> New bundle
-          </Link>
-        </Button>
-      </div>
+      <PageHeader
+        title={t("admin.bundles")}
+        description={t("admin.bundleCounts", { count: String(bundles.length), active: String(activeCount) })}
+        actions={
+          <Button asChild>
+            <Link href="/admin/bundles/new">
+              <Plus /> {t("admin.newBundle")}
+            </Link>
+          </Button>
+        }
+      />
 
-      <Card className="overflow-hidden py-0">
-        <CardContent className="p-0">
+      <div className="rounded-xl border border-border bg-card">
+        <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Bundle</TableHead>
-                <TableHead>Items</TableHead>
-                <TableHead>Price</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>{t("admin.bundle")}</TableHead>
+                <TableHead>{t("admin.items")}</TableHead>
+                <TableHead>{t("admin.price")}</TableHead>
+                <TableHead>{t("admin.status")}</TableHead>
+                <TableHead className="text-end">{t("admin.actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -68,7 +77,7 @@ export default async function AdminBundlesPage() {
                   <TableRow key={bundle.id}>
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <div className="w-12 shrink-0">
+                        <div className="w-11 shrink-0 overflow-hidden rounded-md">
                           <ProductImage
                             src={bundle.image ?? bundle.items[0]?.product.images[0] ?? null}
                             alt={bundle.name}
@@ -81,32 +90,35 @@ export default async function AdminBundlesPage() {
                           >
                             {bundle.name}
                           </Link>
-                          <p className="text-muted-foreground text-xs">
-                            /{bundle.slug}
-                          </p>
+                          <p className="text-muted-foreground text-xs">/{bundle.slug}</p>
                         </div>
                       </div>
                     </TableCell>
                     <TableCell className="text-muted-foreground">
-                      {bundle.items.reduce((sum, i) => sum + i.quantity, 0)} items
+                      {t("admin.itemCount", { count: String(bundle.items.reduce((sum, i) => sum + i.quantity, 0)) })}
                     </TableCell>
                     <TableCell className="font-medium">
                       {formatPrice(finalPrice)}
                       {itemsTotal > finalPrice && (
-                        <span className="text-muted-foreground ml-1 line-through text-xs">
+                        <span className="text-muted-foreground ms-1.5 inline-block line-through text-xs">
                           {formatPrice(itemsTotal)}
                         </span>
                       )}
                     </TableCell>
                     <TableCell>
                       <Badge variant={bundle.isActive ? "success" : "secondary"}>
-                        {bundle.isActive ? "Active" : "Hidden"}
+                        {bundle.isActive ? t("admin.active") : t("admin.hidden")}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <div className="inline-flex items-center gap-1">
+                        <Button variant="outline" size="sm" asChild>
+                          <Link href={`/bundles/${bundle.slug}`}>
+                            <ExternalLink /> {t("admin.view")}
+                          </Link>
+                        </Button>
                         <Button variant="ghost" size="sm" asChild>
-                          <Link href={`/bundles/${bundle.slug}`}>View</Link>
+                          <Link href={`/admin/bundles/${bundle.id}/edit`}>{t("common.edit")}</Link>
                         </Button>
                         <DeleteBundleButton bundleId={bundle.id} bundleName={bundle.name} />
                       </div>
@@ -116,14 +128,14 @@ export default async function AdminBundlesPage() {
               })}
             </TableBody>
           </Table>
+        </div>
+      </div>
 
-          {bundles.length === 0 && (
-            <p className="text-muted-foreground p-6 text-center text-sm">
-              No bundles yet.
-            </p>
-          )}
-        </CardContent>
-      </Card>
+      {bundles.length === 0 && (
+        <p className="text-muted-foreground rounded-xl border border-dashed p-10 text-center text-sm">
+          {t("admin.noBundlesYet")}
+        </p>
+      )}
     </div>
   );
 }

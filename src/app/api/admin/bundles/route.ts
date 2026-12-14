@@ -10,7 +10,7 @@ import { bundleSchema } from "@/lib/validations/bundle";
 const BUNDLE_INCLUDE = {
   items: {
     include: {
-      product: { select: { id: true, name: true, slug: true, price: true, images: true } },
+      product: { select: { id: true, name: true, nameAr: true, slug: true, price: true, images: true } },
     },
   },
 } as const;
@@ -62,8 +62,10 @@ export async function POST(request: Request) {
     const bundle = await prisma.bundle.create({
       data: {
         name: parsed.data.name,
+        nameAr: parsed.data.nameAr ?? null,
         slug,
         description: parsed.data.description ?? "",
+        descriptionAr: parsed.data.descriptionAr ?? null,
         price: parsed.data.price ?? null,
         image: parsed.data.image || null,
         isActive: parsed.data.isActive ?? true,

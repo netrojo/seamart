@@ -16,7 +16,7 @@ export async function GET(_request: Request, context: RouteContext) {
   const { id } = await context.params;
   const product = await prisma.product.findFirst({
     where: { id, isActive: true },
-    include: { category: { select: { id: true, name: true, slug: true } } },
+    include: { category: { select: { id: true, name: true, nameAr: true, slug: true } } },
   });
 
   if (!product) return jsonError("Product not found", 404);
@@ -73,7 +73,7 @@ export async function PUT(request: Request, context: RouteContext) {
         compareAtPrice: parsed.data.compareAtPrice ?? null,
         categoryId: parsed.data.categoryId || null,
       },
-      include: { category: { select: { id: true, name: true, slug: true } } },
+      include: { category: { select: { id: true, name: true, nameAr: true, slug: true } } },
     });
 
     return NextResponse.json({ product: toProductListItems([product])[0] });

@@ -1,53 +1,63 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Cairo } from "next/font/google";
+import { cookies } from "next/headers";
 
 import { Providers } from "@/components/providers";
-import { Footer } from "@/components/shared/footer";
-import { Header } from "@/components/shared/header";
+import { OuterChrome } from "@/components/shared/outer-chrome";
 import { APP_URL } from "@/lib/constants";
+import { dirOf, LOCALE_COOKIE, parseLocale } from "@/lib/i18n/config";
+import { getMessages } from "@/lib/i18n/messages";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+const cairo = Cairo({
+  variable: "--font-cairo",
+  subsets: ["latin", "arabic"],
+  weight: ["400", "500", "600", "700"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const themeInitScript = `(function(){try{var t=localStorage.getItem("seamart-theme");if(t==="light"){document.documentElement.classList.remove("dark")}else if(t==="dark"){document.documentElement.classList.add("dark")}else if(window.matchMedia("(prefers-color-scheme: dark)").matches){document.documentElement.classList.add("dark")}}catch(e){}})();`;
 
-export const metadata: Metadata = {
-  metadataBase: new URL(APP_URL),
-  title: {
-    default: "Seamart — Shop quality products online",
-    template: "%s | Seamart",
-  },
-  description:
-    "Seamart is an e-commerce storefront for electronics, fashion, home goods and more — with secure checkout, order tracking and fast delivery.",
-  keywords: ["ecommerce", "shop", "electronics", "fashion", "home", "Seamart"],
-  openGraph: {
-    siteName: "Seamart",
-    type: "website",
-    locale: "en_US",
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const store = await cookies();
+  const locale = parseLocale(store.get(LOCALE_COOKIE)?.value);
+  const messages = getMessages(locale);
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+  return {
+    metadataBase: new URL(APP_URL),
+    title: {
+      default: `${messages.brand.name} — Shop quality products online`,
+      template: `%s | ${messages.brand.name}`,
+    },
+    description: messages.meta.description,
+    keywords: ["ecommerce", "shop", "electronics", "fashion", "home", "Seamart"],
+    openGraph: {
+      siteName: messages.brand.name,
+      type: "website",
+      locale: locale === "ar" ? "ar_JO" : "en_US",
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
+  };
+}
+
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const store = await cookies();
+  const locale = parseLocale(store.get(LOCALE_COOKIE)?.value);
+
   return (
     <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      lang={locale}
+      dir={dirOf(locale)}
+      className={`${cairo.variable} h-full antialiased overflow-x-hidden max-w-[100vw]`}
+      style={{ overflowX: "hidden", maxWidth: "100vw" }}
+      suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col">
-        <Providers>
-          <Header />
-          <main className="flex-1">{children}</main>
-          <Footer />
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <Providers locale={locale}>
+          <OuterChrome>{children}</OuterChrome>
         </Providers>
       </body>
     </html>

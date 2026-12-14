@@ -3,11 +3,15 @@ import type { Metadata } from "next";
 import { CategoryManager } from "@/components/admin/category-manager";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getTranslate } from "@/lib/i18n/get-t";
 
-export const metadata: Metadata = {
-  title: "Categories",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTranslate();
+  return {
+    title: t("admin.categories"),
+    robots: { index: false, follow: false },
+  };
+}
 
 export default function AdminCategoriesPage() {
   return (

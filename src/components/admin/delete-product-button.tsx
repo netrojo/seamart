@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useLocale } from "@/components/i18n/locale-provider";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,6 +26,7 @@ export function DeleteProductButton({
   productId: string;
   productName: string;
 }) {
+  const { t } = useLocale();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -36,15 +38,15 @@ export function DeleteProductButton({
         const data = await res.json().catch(() => ({}));
 
         if (!res.ok) {
-          toast.error(data.error ?? "Failed to delete product");
+          toast.error(data.error ?? t("admin.failedDeleteProduct"));
           return;
         }
 
-        toast.success("Product deleted");
+        toast.success(t("admin.productDeleted"));
         setOpen(false);
         router.refresh();
       } catch {
-        toast.error("Something went wrong while deleting the product");
+        toast.error(t("admin.deleteProductError"));
       }
     });
   };
@@ -55,7 +57,7 @@ export function DeleteProductButton({
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Delete product"
+          aria-label={t("admin.deleteProduct")}
           className="text-destructive hover:text-destructive"
         >
           <Trash2 className="size-4" />
@@ -63,21 +65,20 @@ export function DeleteProductButton({
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete “{productName}”?</AlertDialogTitle>
+          <AlertDialogTitle>{t("admin.deleteProductConfirm", { name: productName })}</AlertDialogTitle>
           <AlertDialogDescription>
-            This permanently removes the product from the store. Past orders keep
-            a snapshot of the item, so your order history stays intact.
+            {t("admin.deleteProductDescription")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={handleDelete}
             disabled={isPending}
             className="bg-destructive text-white hover:bg-destructive/90"
           >
             {isPending && <Loader2 className="animate-spin" />}
-            Delete
+            {t("common.delete")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
