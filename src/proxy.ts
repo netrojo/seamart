@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 
 /**
- * Edge middleware protecting routes by role.
+ * Proxy (Next.js middleware) protecting routes by role.
  *
  * Protected route groups:
  *  - /admin/*       → requires an authenticated ADMIN user
