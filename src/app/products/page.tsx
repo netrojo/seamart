@@ -53,20 +53,27 @@ export default async function ProductsPage({
   const where = buildProductWhere({ q, category, min, max });
   const orderBy = sort === "name" ? localizedNameSort(locale) : SORT_MAP[sort] ?? SORT_MAP.featured;
 
-  const [products, total, categories] = await Promise.all([
-    prisma.product.findMany({
-      where,
-      orderBy,
-      skip: (page - 1) * PRODUCTS_PER_PAGE,
-      take: PRODUCTS_PER_PAGE,
-      include: { category: { select: { id: true, name: true, nameAr: true, slug: true } } },
-    }),
-    prisma.product.count({ where }),
-    prisma.category.findMany({
-      orderBy: { name: "asc" },
-      select: { id: true, name: true, nameAr: true },
-    }),
-  ]);
+  let products: any[] = [];
+  let total = 0;
+  let categories: Array<{ id: string; name: string; nameAr: string | null }> = [];
+  try {
+    [products, total, categories] = await Promise.all([
+      prisma.product.findMany({
+        where,
+        orderBy,
+        skip: (page - 1) * PRODUCTS_PER_PAGE,
+        take: PRODUCTS_PER_PAGE,
+        include: { category: { select: { id: true, name: true, nameAr: true, slug: true } } },
+      }),
+      prisma.product.count({ where }),
+      prisma.category.findMany({
+        orderBy: { name: "asc" },
+        select: { id: true, name: true, nameAr: true },
+      }),
+    ]);
+  } catch (error) {
+    console.error("Products page data fetch failed:", error);
+  }
 
   const totalPages = Math.ceil(total / PRODUCTS_PER_PAGE);
 

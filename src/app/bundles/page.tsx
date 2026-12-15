@@ -22,19 +22,24 @@ export const revalidate = 60;
 
 export default async function BundlesPage() {
   const { t, locale } = await getTranslate();
-  const bundles = await prisma.bundle.findMany({
-    where: { isActive: true },
-    orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
-    include: {
-      items: {
-        include: {
-          product: {
-            select: { name: true, nameAr: true, slug: true, price: true, images: true },
+  let bundles: any[] = [];
+  try {
+    bundles = await prisma.bundle.findMany({
+      where: { isActive: true },
+      orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
+      include: {
+        items: {
+          include: {
+            product: {
+              select: { name: true, nameAr: true, slug: true, price: true, images: true },
+            },
           },
         },
       },
-    },
-  });
+    });
+  } catch (error) {
+    console.error("Bundles page data fetch failed:", error);
+  }
 
   const list = toBundleListItems(bundles);
 

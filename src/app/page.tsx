@@ -14,45 +14,69 @@ export const revalidate = 300;
 
 export default async function HomePage() {
   const { t, locale } = await getTranslate();
-  const [featured, categories, newArrivals, bundles] = await Promise.all([
-    prisma.product.findMany({
-      where: { isActive: true, isFeatured: true },
-      orderBy: { createdAt: "desc" },
-      take: 8,
-      include: { category: { select: { id: true, name: true, nameAr: true, slug: true } } },
-    }),
-    prisma.category.findMany({
-      orderBy: { name: "asc" },
-      select: {
-        id: true,
-        name: true,
-        nameAr: true,
-        slug: true,
-        image: true,
-        _count: { select: { products: true } },
-      },
-    }),
-    prisma.product.findMany({
-      where: { isActive: true },
-      orderBy: { createdAt: "desc" },
-      take: 4,
-      include: { category: { select: { id: true, name: true, nameAr: true, slug: true } } },
-    }),
-    prisma.bundle.findMany({
-      where: { isActive: true },
-      orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
-      take: 3,
-      include: {
-        items: {
-          include: {
-            product: {
-              select: { name: true, nameAr: true, slug: true, price: true, images: true },
+
+  let featured: Awaited<ReturnType<typeof prisma.product.findMany<{ 
+    where: { isActive: true; isFeatured: true };
+    orderBy: { createdAt: "desc" };
+    take: 8;
+    include: { category: { select: { id: true; name: true; nameAr: true; slug: true } } };
+  }>>> = [];
+  let categories: Awaited<ReturnType<typeof prisma.category.findMany<{
+    orderBy: { name: "asc" };
+    select: { id: true; name: true; nameAr: true; slug: true; image: true; _count: { select: { products: true } } };
+  }>>> = [];
+  let newArrivals: typeof featured = [];
+  let bundles: Awaited<ReturnType<typeof prisma.bundle.findMany<{
+    where: { isActive: true };
+    orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }];
+    take: 3;
+    include: { items: { include: { product: { select: { name: true; nameAr: true; slug: true; price: true; images: true } } } } };
+  }>>> = [];
+
+  try {
+    [featured, categories, newArrivals, bundles] = await Promise.all([
+      prisma.product.findMany({
+        where: { isActive: true, isFeatured: true },
+        orderBy: { createdAt: "desc" },
+        take: 8,
+        include: { category: { select: { id: true, name: true, nameAr: true, slug: true } } },
+      }),
+      prisma.category.findMany({
+        orderBy: { name: "asc" },
+        select: {
+          id: true,
+          name: true,
+          nameAr: true,
+          slug: true,
+          image: true,
+          _count: { select: { products: true } },
+        },
+      }),
+      prisma.product.findMany({
+        where: { isActive: true },
+        orderBy: { createdAt: "desc" },
+        take: 4,
+        include: { category: { select: { id: true, name: true, nameAr: true, slug: true } } },
+      }),
+      prisma.bundle.findMany({
+        where: { isActive: true },
+        orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
+        take: 3,
+        include: {
+          items: {
+            include: {
+              product: {
+                select: { name: true, nameAr: true, slug: true, price: true, images: true },
+              },
             },
           },
         },
-      },
-    }),
-  ]);
+      }),
+    ]);
+  } catch (error) {
+    // If the database is not initialized/migrated yet, render an empty storefront instead of crashing.
+    console.error("Home page data fetch failed:", error);
+  }
 
   const featuredProducts = toProductListItems(featured);
   const newProducts = toProductListItems(newArrivals);
