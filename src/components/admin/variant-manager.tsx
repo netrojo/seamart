@@ -147,6 +147,7 @@ export function VariantManager({ productId, initialVariants }: VariantManagerPro
               <TableRow key={row.key} className={!row.isActive ? "opacity-60" : ""}>
                 <TableCell className="min-w-56 space-y-2">
                   <Input
+                    dir="auto"
                     value={row.name}
                     placeholder={t("admin.optionExample")}
                     onChange={(e) => update(row.key, { name: e.target.value })}
@@ -179,6 +180,7 @@ export function VariantManager({ productId, initialVariants }: VariantManagerPro
                 </TableCell>
                 <TableCell>
                   <Input
+                    dir="ltr"
                     value={row.sku}
                     placeholder={t("admin.optional")}
                     onChange={(e) => update(row.key, { sku: e.target.value })}

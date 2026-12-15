@@ -11,6 +11,9 @@ export function cartLineKey(item: Pick<CartItem, "productId"> & Partial<Pick<Car
 
 interface CartState {
   items: CartItem[];
+  isOpen: boolean;
+  openCart: () => void;
+  closeCart: () => void;
   addItem: (item: Omit<CartItem, "quantity"> & { quantity?: number }) => void;
   removeLine: (key: string) => void;
   updateQuantity: (key: string, quantity: number) => void;
@@ -22,6 +25,10 @@ export const useCart = create<CartState>()(
   persist(
     (set, get) => ({
       items: [],
+      isOpen: false,
+
+      openCart: () => set({ isOpen: true }),
+      closeCart: () => set({ isOpen: false }),
 
       addItem: (item) => {
         const quantity = item.quantity ?? 1;
@@ -38,6 +45,7 @@ export const useCart = create<CartState>()(
             };
           }
           const { quantity: _qty, ...rest } = item;
+          void _qty;
           return {
             items: [
               ...state.items,

@@ -85,7 +85,7 @@ export function UsersTable({
                   {formatDate(user.createdAt)}
                 </TableCell>
                 <TableCell className="text-center">
-                  <span className="font-mono text-sm tabular-nums">{user.orderCount}</span>
+                  <span className="text-sm font-semibold tabular-nums">{user.orderCount}</span>
                 </TableCell>
                 <TableCell className="text-end font-medium">
                   {user.role === "ADMIN" ? "—" : formatPrice(user.lifetimeSpend)}

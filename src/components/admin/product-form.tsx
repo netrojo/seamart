@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { ImageUpload } from "@/components/admin/image-upload";
 import { useLocale } from "@/components/i18n/locale-provider";
+import { localized } from "@/lib/i18n/localize";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -35,6 +36,7 @@ import type { ProductListItem } from "@/types";
 interface CategoryOption {
   id: string;
   name: string;
+  nameAr: string | null;
 }
 
 interface ProductFormProps {
@@ -43,7 +45,7 @@ interface ProductFormProps {
 }
 
 export function ProductForm({ product, categories }: ProductFormProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const isEdit = Boolean(product);
 
@@ -106,7 +108,7 @@ export function ProductForm({ product, categories }: ProductFormProps) {
                   <FormItem>
                     <FormLabel>{t("admin.name")}</FormLabel>
                     <FormControl>
-                      <Input placeholder={t("admin.productNamePlaceholder")} {...field} />
+                      <Input dir="auto" placeholder={t("admin.productNamePlaceholder")} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -139,7 +141,12 @@ export function ProductForm({ product, categories }: ProductFormProps) {
                   <FormItem>
                     <FormLabel>{t("admin.description")}</FormLabel>
                     <FormControl>
-                      <Textarea rows={6} placeholder={t("admin.productDescriptionPlaceholder")} {...field} />
+                      <Textarea
+                        rows={6}
+                        dir="auto"
+                        placeholder={t("admin.productDescriptionPlaceholder")}
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -274,7 +281,7 @@ export function ProductForm({ product, categories }: ProductFormProps) {
                     <FormItem>
                       <FormLabel>{t("admin.sku")}</FormLabel>
                       <FormControl>
-                        <Input placeholder="PRD-001" {...field} value={field.value ?? ""} />
+                        <Input dir="ltr" placeholder="PRD-001" {...field} value={field.value ?? ""} />
                       </FormControl>
                     </FormItem>
                   )}
@@ -300,7 +307,7 @@ export function ProductForm({ product, categories }: ProductFormProps) {
                         <SelectItem value="none">{t("admin.uncategorized")}</SelectItem>
                         {categories.map((category) => (
                           <SelectItem key={category.id} value={category.id}>
-                            {category.name}
+                            {localized(locale, category.name, category.nameAr)}
                           </SelectItem>
                         ))}
                       </SelectContent>

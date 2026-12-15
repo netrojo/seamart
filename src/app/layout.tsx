@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import { Cairo } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Cairo, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { cookies } from "next/headers";
 
 import { Providers } from "@/components/providers";
@@ -12,10 +12,22 @@ import "./globals.css";
 const cairo = Cairo({
   variable: "--font-cairo",
   subsets: ["latin", "arabic"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
 });
 
-const themeInitScript = `(function(){try{var t=localStorage.getItem("seamart-theme");if(t==="light"){document.documentElement.classList.remove("dark")}else if(t==="dark"){document.documentElement.classList.add("dark")}else if(window.matchMedia("(prefers-color-scheme: dark)").matches){document.documentElement.classList.add("dark")}}catch(e){}})();`;
+const plexArabic = IBM_Plex_Sans_Arabic({
+  variable: "--font-plex",
+  subsets: ["latin", "arabic"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+export const viewport: Viewport = {
+  themeColor: "#d32f2f",
+  width: "device-width",
+  initialScale: 1,
+};
 
 export async function generateMetadata(): Promise<Metadata> {
   const store = await cookies();
@@ -25,15 +37,31 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(APP_URL),
     title: {
-      default: `${messages.brand.name} — Shop quality products online`,
+      default: `${messages.brand.name} — أزياء رجالية بأسعار مناسبة`,
       template: `%s | ${messages.brand.name}`,
     },
     description: messages.meta.description,
-    keywords: ["ecommerce", "shop", "electronics", "fashion", "home", "Seamart"],
+    applicationName: messages.brand.name,
+    keywords: [
+      "المتجر الفلسطيني",
+      "أزياء رجالية",
+      "ملابس رجالية",
+      "أحذية",
+      "عطور",
+      "تسوق أونلاين",
+      "مصر",
+    ],
+    icons: {
+      icon: "/brand/logo.png",
+      shortcut: "/brand/logo.png",
+      apple: "/brand/logo.png",
+    },
     openGraph: {
       siteName: messages.brand.name,
       type: "website",
-      locale: locale === "ar" ? "ar_JO" : "en_US",
+      locale: locale === "ar" ? "ar_EG" : "en_US",
+      title: messages.brand.name,
+      description: messages.meta.description,
     },
     robots: {
       index: true,
@@ -50,12 +78,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang={locale}
       dir={dirOf(locale)}
-      className={`${cairo.variable} h-full antialiased overflow-x-hidden max-w-[100vw]`}
-      style={{ overflowX: "hidden", maxWidth: "100vw" }}
+      className={`${cairo.variable} ${plexArabic.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col">
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <Providers locale={locale}>
           <OuterChrome>{children}</OuterChrome>
         </Providers>

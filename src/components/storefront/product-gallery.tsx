@@ -14,15 +14,15 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
 
   if (!current) {
     return (
-      <div className="flex aspect-square items-center justify-center rounded-2xl border border-border bg-muted text-muted-foreground">
+      <div className="flex aspect-square items-center justify-center rounded-xl border border-border bg-muted text-muted-foreground">
         <Package className="size-16" />
       </div>
     );
   }
 
   return (
-    <div className="grid gap-4">
-      <div className="relative aspect-square overflow-hidden rounded-2xl border border-border bg-card">
+    <div className="grid gap-3">
+      <div className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted">
         <Image
           src={current}
           alt={name}
@@ -34,17 +34,17 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
       </div>
 
       {images.length > 1 && (
-        <div className="flex gap-3 overflow-x-auto pb-1">
+        <div className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1">
           {images.map((image, index) => (
             <button
               key={image}
               type="button"
               onClick={() => setActive(index)}
               className={cn(
-                "relative aspect-square w-20 shrink-0 overflow-hidden rounded-xl border border-border bg-card transition-all",
+                "relative aspect-square w-[68px] shrink-0 overflow-hidden rounded-lg border bg-muted transition-all",
                 index === active
-                  ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
-                  : "opacity-80 hover:opacity-100",
+                  ? "border-primary ring-1 ring-primary"
+                  : "border-border opacity-70 hover:opacity-100",
               )}
               aria-label={t("productDetail.viewImage", {
                 index: String(index + 1),
@@ -55,7 +55,7 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
                 src={image}
                 alt={`${name} ${index + 1}`}
                 fill
-                sizes="80px"
+                sizes="68px"
                 className="object-cover"
               />
             </button>

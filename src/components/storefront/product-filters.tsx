@@ -1,11 +1,10 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { RotateCcw, SlidersHorizontal } from "lucide-react";
+import { Percent, RotateCcw, SlidersHorizontal } from "lucide-react";
 
 import { useLocale } from "@/components/i18n/locale-provider";
 import { localized } from "@/lib/i18n/localize";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -23,11 +22,7 @@ interface CategoryOption {
   nameAr?: string | null;
 }
 
-export function ProductFilters({
-  categories,
-}: {
-  categories: CategoryOption[];
-}) {
+export function ProductFilters({ categories }: { categories: CategoryOption[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -45,6 +40,7 @@ export function ProductFilters({
   const sort = searchParams.get("sort") ?? "featured";
   const minPrice = searchParams.get("min") ?? "";
   const maxPrice = searchParams.get("max") ?? "";
+  const saleOnly = searchParams.get("sale") === "1";
 
   const updateParams = (updates: Record<string, string | null>) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -61,25 +57,57 @@ export function ProductFilters({
   };
 
   const hasFilters =
-    category !== "all" || sort !== "featured" || minPrice !== "" || maxPrice !== "";
+    category !== "all" || sort !== "featured" || saleOnly || minPrice !== "" || maxPrice !== "";
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-5">
-      <div className="flex items-center gap-2">
-        <SlidersHorizontal className="size-4 text-primary" />
-        <p className="font-mono text-xs font-medium uppercase tracking-[0.18em]">{t("products.filtersTitle")}</p>
+    <div className="overflow-hidden rounded-xl border border-border bg-white">
+      <div className="flex items-center justify-between border-b border-border bg-muted/40 px-4 py-3">
+        <p className="flex items-center gap-2 text-[13px] font-bold text-ink">
+          <SlidersHorizontal className="size-4 text-primary" />
+          {t("products.filtersTitle")}
+        </p>
+        {hasFilters && (
+          <button
+            type="button"
+            onClick={() =>
+              updateParams({ category: null, sort: null, min: null, max: null, sale: null })
+            }
+            className="flex items-center gap-1 text-[11px] font-semibold text-primary hover:text-primary-dark"
+          >
+            <RotateCcw className="size-3" />
+            {t("products.clearFilters")}
+          </button>
+        )}
       </div>
 
-      <div className="mt-5 space-y-5">
+      <div className="space-y-5 p-4">
+        {/* Sale toggle */}
+        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-primary/15 bg-primary/[0.04] px-3 py-2.5">
+          <span className="flex items-center gap-2">
+            <Percent className="size-4 text-primary" />
+            <span>
+              <span className="block text-[12.5px] font-bold text-ink">
+                {t("products.saleOnly")}
+              </span>
+              <span className="block text-[10.5px] text-muted-foreground">
+                {t("products.saleOnlyHint")}
+              </span>
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            checked={saleOnly}
+            onChange={(event) => updateParams({ sale: event.target.checked ? "1" : null })}
+            className="size-4 accent-primary"
+          />
+        </label>
+
         <div className="space-y-2">
-          <Label htmlFor="category" className="kicker text-muted-foreground">
+          <Label htmlFor="category" className="text-[12px] font-semibold text-foreground/70">
             {t("products.category")}
           </Label>
-          <Select
-            value={category}
-            onValueChange={(value) => updateParams({ category: value })}
-          >
-            <SelectTrigger id="category" className="w-full rounded-lg">
+          <Select value={category} onValueChange={(value) => updateParams({ category: value })}>
+            <SelectTrigger id="category" className="w-full">
               <SelectValue placeholder={t("products.allCategories")} />
             </SelectTrigger>
             <SelectContent>
@@ -96,36 +124,32 @@ export function ProductFilters({
         <Separator />
 
         <div className="space-y-2">
-          <Label className="kicker text-muted-foreground">{t("products.priceRange")}</Label>
+          <Label className="text-[12px] font-semibold text-foreground/70">
+            {t("products.priceRange")}
+          </Label>
           <div className="flex items-center gap-2">
             <Input
               type="number"
               min={0}
               placeholder={t("products.min")}
               defaultValue={minPrice}
-              className="rounded-lg"
+              className="h-10"
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
-                  updateParams({
-                    min: (e.target as HTMLInputElement).value,
-                    max: maxPrice,
-                  });
+                  updateParams({ min: (e.target as HTMLInputElement).value, max: maxPrice });
                 }
               }}
             />
-            <span className="text-muted-foreground font-mono text-xs">–</span>
+            <span className="text-muted-foreground text-xs">—</span>
             <Input
               type="number"
               min={0}
               placeholder={t("products.max")}
               defaultValue={maxPrice}
-              className="rounded-lg"
+              className="h-10"
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
-                  updateParams({
-                    min: minPrice,
-                    max: (e.target as HTMLInputElement).value,
-                  });
+                  updateParams({ min: minPrice, max: (e.target as HTMLInputElement).value });
                 }
               }}
             />
@@ -135,11 +159,11 @@ export function ProductFilters({
         <Separator />
 
         <div className="space-y-2">
-          <Label htmlFor="sort" className="kicker text-muted-foreground">
+          <Label htmlFor="sort" className="text-[12px] font-semibold text-foreground/70">
             {t("products.sortBy")}
           </Label>
           <Select value={sort} onValueChange={(value) => updateParams({ sort: value })}>
-            <SelectTrigger id="sort" className="w-full rounded-lg">
+            <SelectTrigger id="sort" className="w-full">
               <SelectValue placeholder={t("products.featured")} />
             </SelectTrigger>
             <SelectContent>
@@ -151,16 +175,6 @@ export function ProductFilters({
             </SelectContent>
           </Select>
         </div>
-
-        {hasFilters && (
-          <Button
-            variant="ghost"
-            className="w-full rounded-full font-mono text-xs uppercase tracking-[0.18em]"
-            onClick={() => updateParams({ category: null, sort: null, min: null, max: null })}
-          >
-            <RotateCcw /> {t("products.clearFilters")}
-          </Button>
-        )}
       </div>
     </div>
   );

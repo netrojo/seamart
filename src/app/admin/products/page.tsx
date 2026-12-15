@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/table";
 import { formatPrice } from "@/lib/format";
 import { getTranslate } from "@/lib/i18n/get-t";
+import { localized } from "@/lib/i18n/localize";
 import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
 
@@ -40,7 +41,7 @@ export default async function AdminProductsPage({
 }: {
   searchParams: Promise<{ q?: string; status?: string; page?: string }>;
 }) {
-  const { t } = await getTranslate();
+  const { t, locale } = await getTranslate();
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
   const status = sp.status ?? "all";
@@ -67,7 +68,7 @@ export default async function AdminProductsPage({
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
-      include: { category: { select: { id: true, name: true } } },
+      include: { category: { select: { id: true, name: true, nameAr: true } } },
     }),
   ]);
 
@@ -105,7 +106,7 @@ export default async function AdminProductsPage({
           />
         </form>
 
-        <div className="ms-auto flex overflow-hidden rounded-full border">
+        <div className="ms-auto flex overflow-hidden rounded-lg border border-border bg-white">
           {STATUS_TABS.map((tab) => (
             <Link
               key={tab.value}
@@ -116,10 +117,10 @@ export default async function AdminProductsPage({
                 }).filter(([, v]) => v),
               )}`}
               className={cn(
-                "px-3.5 py-2 font-mono text-xs uppercase tracking-[0.12em] transition-colors",
+                "px-3.5 py-2 text-[12px] font-semibold transition-colors",
                 status === tab.value
                   ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                  : "text-muted-foreground hover:bg-muted",
               )}
             >
               {tab.label}
@@ -164,7 +165,9 @@ export default async function AdminProductsPage({
                   </TableCell>
                   <TableCell>
                     <Badge variant="secondary">
-                      {product.category?.name ?? t("admin.uncategorized")}
+                      {product.category
+                        ? localized(locale, product.category.name, product.category.nameAr)
+                        : t("admin.uncategorized")}
                     </Badge>
                   </TableCell>
                   <TableCell className="font-medium">

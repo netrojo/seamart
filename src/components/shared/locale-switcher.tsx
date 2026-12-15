@@ -21,21 +21,25 @@ export function LocaleSwitcher({ className }: { className?: string }) {
         <Button
           type="button"
           variant="ghost"
-          size="icon"
-          className={cn("size-9", className)}
+          size="sm"
+          className={cn(
+            "h-9 gap-1.5 px-2 text-xs font-semibold text-muted-foreground",
+            className,
+          )}
           aria-label={t("locale.switch")}
           title={t("locale.switch")}
         >
           <Languages className="size-4" />
+          <span className="hidden sm:inline">{locale === "ar" ? "EN" : "ع"}</span>
           <span className="sr-only">{t("locale.switch")}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => setLocale("en")} className="font-medium">
-          English
-        </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setLocale("ar")} className="font-medium">
           العربية
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => setLocale("en")} className="font-medium">
+          English
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

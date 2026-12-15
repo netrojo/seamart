@@ -18,13 +18,15 @@ interface AddToCartButtonProps {
   quantity?: number;
   className?: string;
   size?: VariantProps<typeof buttonVariants>["size"];
+  variant?: VariantProps<typeof buttonVariants>["variant"];
 }
 
 export function AddToCartButton({
   product,
   quantity = 1,
   className,
-  size,
+  size = "sm",
+  variant = "default",
 }: AddToCartButtonProps) {
   const addItem = useCart((s) => s.addItem);
   const { t, locale } = useLocale();
@@ -42,6 +44,7 @@ export function AddToCartButton({
     <Button
       className={className}
       size={size}
+      variant={variant}
       onClick={() => {
         addItem({
           productId: product.id,

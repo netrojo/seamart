@@ -35,7 +35,7 @@ export default async function EditProductPage({
     }),
     prisma.category.findMany({
       orderBy: { name: "asc" },
-      select: { id: true, name: true },
+      select: { id: true, name: true, nameAr: true },
     }),
   ]);
 

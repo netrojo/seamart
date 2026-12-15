@@ -15,7 +15,7 @@ const BUNDLE_INCLUDE = {
   },
 } as const;
 
-export async function GET(request: Request) {
+export async function GET() {
   const user = await requireAdmin();
   if (!user) return jsonError("Unauthorized", 401);
 

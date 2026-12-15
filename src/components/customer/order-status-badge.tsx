@@ -5,7 +5,10 @@ import type { MessageKey } from "@/lib/i18n/core";
 import { Badge } from "@/components/ui/badge";
 import type { OrderStatusValue } from "@/types";
 
-const statusVariants: Record<OrderStatusValue, "secondary" | "warning" | "default" | "success" | "destructive"> = {
+const statusVariants: Record<
+  OrderStatusValue,
+  "secondary" | "warning" | "default" | "success" | "destructive"
+> = {
   PENDING: "warning",
   PROCESSING: "secondary",
   SHIPPED: "default",
@@ -26,10 +29,8 @@ export function OrderStatusBadge({ status }: { status: OrderStatusValue }) {
   const variant = statusVariants[status] ?? statusVariants.PENDING;
   const label = statusLabels[status] ?? statusLabels.PENDING;
   return (
-    <Badge
-      variant={variant}
-      className="rounded-full px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em]"
-    >
+    <Badge variant={variant} className="px-2.5 py-1">
+      <span className="size-1.5 rounded-full bg-current" />
       {t(label)}
     </Badge>
   );

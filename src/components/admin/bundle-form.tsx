@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { ImageUpload } from "@/components/admin/image-upload";
 import { useLocale } from "@/components/i18n/locale-provider";
+import { localized } from "@/lib/i18n/localize";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -35,6 +36,7 @@ import { bundleSchema, type BundleInput } from "@/lib/validations/bundle";
 interface ProductOption {
   id: string;
   name: string;
+  nameAr: string | null;
   price: number;
 }
 
@@ -55,7 +57,7 @@ interface BundleFormProps {
 }
 
 export function BundleForm({ bundle, products }: BundleFormProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const isEdit = Boolean(bundle);
 
@@ -123,7 +125,7 @@ export function BundleForm({ bundle, products }: BundleFormProps) {
                   <FormItem>
                     <FormLabel>{t("admin.bundleName")}</FormLabel>
                     <FormControl>
-                      <Input placeholder={t("admin.bundleNamePlaceholder")} {...field} />
+                      <Input dir="auto" placeholder={t("admin.bundleNamePlaceholder")} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -139,7 +141,7 @@ export function BundleForm({ bundle, products }: BundleFormProps) {
                     <FormControl>
                       <Input
                         dir="rtl"
-                        placeholder={t("admin.arabicNamePlaceholder")}
+                        placeholder={t("admin.bundleArabicNamePlaceholder")}
                         {...field}
                         value={field.value ?? ""}
                       />
@@ -156,7 +158,12 @@ export function BundleForm({ bundle, products }: BundleFormProps) {
                   <FormItem>
                     <FormLabel>{t("admin.description")}</FormLabel>
                     <FormControl>
-                      <Textarea rows={4} placeholder={t("admin.bundleDescriptionPlaceholder")} {...field} />
+                      <Textarea
+                        rows={4}
+                        dir="auto"
+                        placeholder={t("admin.bundleDescriptionPlaceholder")}
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -234,7 +241,8 @@ export function BundleForm({ bundle, products }: BundleFormProps) {
                           <SelectContent>
                             {products.map((product) => (
                               <SelectItem key={product.id} value={product.id}>
-                                {product.name} · {formatPrice(product.price)}
+                                {localized(locale, product.name, product.nameAr)} ·{" "}
+                                {formatPrice(product.price, locale)}
                               </SelectItem>
                             ))}
                           </SelectContent>

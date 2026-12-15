@@ -40,7 +40,7 @@ import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AdminUserRow } from "@/types";
 
-const ROLES = ["ADMIN", "CUSTOMER"] as const;
+type UserRole = "ADMIN" | "CUSTOMER";
 
 export function UserEditSheet({
   user,
@@ -56,7 +56,7 @@ export function UserEditSheet({
   const { t } = useLocale();
   const router = useRouter();
   const [name, setName] = useState(user.name);
-  const [role, setRole] = useState<(typeof ROLES)[number]>(user.role);
+  const [role, setRole] = useState<UserRole>(user.role);
   const [isActive, setIsActive] = useState(user.isActive);
   const [isPending, startTransition] = useTransition();
 
@@ -188,7 +188,7 @@ export function UserEditSheet({
 
         <div className="flex-1 space-y-6 overflow-y-auto p-6">
           {lockedFields && (
-            <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+            <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
               <ShieldCheck className="mt-0.5 size-4 shrink-0" />
               <p>{t("admin.yourAccountNotice")}</p>
             </div>
@@ -209,7 +209,7 @@ export function UserEditSheet({
               <Label htmlFor="edit-user-role">{t("admin.role")}</Label>
               <Select
                 value={role}
-                onValueChange={(v) => setRole(v as (typeof ROLES)[number])}
+                onValueChange={(v) => setRole(v as UserRole)}
                 disabled={lockedFields}
               >
                 <SelectTrigger id="edit-user-role" className="w-full">

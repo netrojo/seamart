@@ -46,15 +46,21 @@ export function Pagination({ page, totalPages }: { page: number; totalPages: num
         size="icon"
         asChild={enabled}
         disabled={!enabled}
-        className="rounded-full border-foreground/20"
+        className="size-9 rounded-lg"
         aria-label={dir === -1 ? t("pagination.previous") : t("pagination.next")}
       >
         {enabled ? (
-          <Link href={hrefFor(target)}>{dir === -1 ? <ChevronLeft /> : <ChevronRight />}</Link>
+          <Link href={hrefFor(target)}>
+            {dir === -1 ? (
+              <ChevronLeft className="size-4 rtl:rotate-180" />
+            ) : (
+              <ChevronRight className="size-4 rtl:rotate-180" />
+            )}
+          </Link>
         ) : dir === -1 ? (
-          <ChevronLeft />
+          <ChevronLeft className="size-4 rtl:rotate-180" />
         ) : (
-          <ChevronRight />
+          <ChevronRight className="size-4 rtl:rotate-180" />
         )}
       </Button>
     );
@@ -66,7 +72,7 @@ export function Pagination({ page, totalPages }: { page: number; totalPages: num
 
       {items.map((item, index) =>
         item === "…" ? (
-          <span key={`ellipsis-${index}`} className="px-1.5 font-mono text-sm text-muted-foreground">
+          <span key={`ellipsis-${index}`} className="px-1 text-sm text-muted-foreground">
             …
           </span>
         ) : (
@@ -75,16 +81,10 @@ export function Pagination({ page, totalPages }: { page: number; totalPages: num
             variant={item === page ? "default" : "outline"}
             size="icon"
             asChild
-            className={cn(
-              "rounded-full font-mono text-xs",
-              item !== page && "border-foreground/20",
-            )}
+            className="size-9 rounded-lg text-xs font-bold"
             aria-current={item === page ? "page" : undefined}
           >
-            <Link
-              href={hrefFor(item)}
-              className={cn(item === page && "pointer-events-none")}
-            >
+            <Link href={hrefFor(item)} className={cn(item === page && "pointer-events-none")}>
               {item}
             </Link>
           </Button>

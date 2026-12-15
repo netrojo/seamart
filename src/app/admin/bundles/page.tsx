@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/table";
 import { formatPrice } from "@/lib/format";
 import { getTranslate } from "@/lib/i18n/get-t";
+import { localized } from "@/lib/i18n/localize";
 import { prisma } from "@/lib/prisma";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -30,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const dynamic = "force-dynamic";
 
 export default async function AdminBundlesPage() {
-  const { t } = await getTranslate();
+  const { t, locale } = await getTranslate();
   const bundles = await prisma.bundle.findMany({
     orderBy: { createdAt: "desc" },
     include: {
@@ -80,7 +81,7 @@ export default async function AdminBundlesPage() {
                         <div className="w-11 shrink-0 overflow-hidden rounded-md">
                           <ProductImage
                             src={bundle.image ?? bundle.items[0]?.product.images[0] ?? null}
-                            alt={bundle.name}
+                            alt={localized(locale, bundle.name, bundle.nameAr)}
                           />
                         </div>
                         <div className="min-w-0">
@@ -88,7 +89,7 @@ export default async function AdminBundlesPage() {
                             href={`/admin/bundles/${bundle.id}/edit`}
                             className="line-clamp-1 font-medium hover:underline"
                           >
-                            {bundle.name}
+                            {localized(locale, bundle.name, bundle.nameAr)}
                           </Link>
                           <p className="text-muted-foreground text-xs">/{bundle.slug}</p>
                         </div>
@@ -98,10 +99,10 @@ export default async function AdminBundlesPage() {
                       {t("admin.itemCount", { count: String(bundle.items.reduce((sum, i) => sum + i.quantity, 0)) })}
                     </TableCell>
                     <TableCell className="font-medium">
-                      {formatPrice(finalPrice)}
+                      {formatPrice(finalPrice, locale)}
                       {itemsTotal > finalPrice && (
                         <span className="text-muted-foreground ms-1.5 inline-block line-through text-xs">
-                          {formatPrice(itemsTotal)}
+                          {formatPrice(itemsTotal, locale)}
                         </span>
                       )}
                     </TableCell>
@@ -120,7 +121,7 @@ export default async function AdminBundlesPage() {
                         <Button variant="ghost" size="sm" asChild>
                           <Link href={`/admin/bundles/${bundle.id}/edit`}>{t("common.edit")}</Link>
                         </Button>
-                        <DeleteBundleButton bundleId={bundle.id} bundleName={bundle.name} />
+                        <DeleteBundleButton bundleId={bundle.id} bundleName={localized(locale, bundle.name, bundle.nameAr)} />
                       </div>
                     </TableCell>
                   </TableRow>

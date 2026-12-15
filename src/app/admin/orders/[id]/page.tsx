@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CreditCard, Mail, MapPin, User as UserIcon } from "lucide-react";
 
-import { OrderStatusBadge } from "@/components/customer/order-status-badge";
 import { OrderStatusSelect } from "@/components/admin/order-status-select";
 import { PageHeader } from "@/components/admin/page-header";
 import { ProductImage } from "@/components/shared/product-image";
@@ -20,6 +19,7 @@ import {
 } from "@/components/ui/table";
 import { formatDateTime, formatPrice } from "@/lib/format";
 import { getTranslate } from "@/lib/i18n/get-t";
+import { localized } from "@/lib/i18n/localize";
 import { prisma } from "@/lib/prisma";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -37,7 +37,7 @@ export default async function AdminOrderDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { t } = await getTranslate();
+  const { t, locale } = await getTranslate();
   const { id } = await params;
 
   const order = await prisma.order.findUnique({
@@ -62,10 +62,7 @@ export default async function AdminOrderDetailPage({
                 <ArrowLeft /> {t("admin.orders")}
               </Link>
             </Button>
-            <div className="flex items-center gap-2">
-              <OrderStatusBadge status={order.status} />
-              <OrderStatusSelect orderId={order.id} currentStatus={order.status} />
-            </div>
+            <OrderStatusSelect orderId={order.id} currentStatus={order.status} />
           </>
         }
       />
@@ -145,14 +142,17 @@ export default async function AdminOrderDetailPage({
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <div className="w-12 shrink-0">
-                          <ProductImage src={item.image} alt={item.name} />
+                          <ProductImage
+                            src={item.image}
+                            alt={localized(locale, item.name, item.nameAr)}
+                          />
                         </div>
                         <div className="min-w-0">
                           <Link
                             href={item.product ? `/products/${item.product.slug}` : "#"}
                             className="line-clamp-1 font-medium hover:underline"
                           >
-                            {item.name}
+                            {localized(locale, item.name, item.nameAr)}
                           </Link>
                           {item.product && (
                             <p className="text-muted-foreground text-xs">
@@ -162,7 +162,7 @@ export default async function AdminOrderDetailPage({
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell>{formatPrice(Number(item.price))}</TableCell>
+                    <TableCell>{formatPrice(Number(item.price), locale)}</TableCell>
                     <TableCell className="text-center">{item.quantity}</TableCell>
                     <TableCell className="text-end font-medium">
                       {formatPrice(Number(item.total))}

@@ -2,13 +2,19 @@ import Link from "next/link";
 
 import { AddToCartButton } from "@/components/shared/add-to-cart";
 import { ProductImage } from "@/components/shared/product-image";
+import { formatPrice } from "@/lib/format";
 import { getTranslate } from "@/lib/i18n/get-t";
 import { localized } from "@/lib/i18n/localize";
 import { cn } from "@/lib/utils";
-import { formatPrice } from "@/lib/format";
 import type { ProductListItem } from "@/types";
 
-export async function ProductCard({ product }: { product: ProductListItem }) {
+export async function ProductCard({
+  product,
+  className,
+}: {
+  product: ProductListItem;
+  className?: string;
+}) {
   const { t, locale } = await getTranslate();
   const name = localized(locale, product.name, product.nameAr);
   const categoryName = localized(
@@ -21,66 +27,91 @@ export async function ProductCard({ product }: { product: ProductListItem }) {
   const saving = onSale
     ? Math.round((1 - product.price / product.compareAtPrice!) * 100)
     : 0;
+  const lowStock = product.stock > 0 && product.stock <= 5;
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/50 hover:shadow-lg">
-      <div className="relative overflow-hidden">
-        <Link href={`/products/${product.slug}`} aria-label={name}>
+    <article
+      className={cn(
+        "group relative flex flex-col overflow-hidden rounded-xl border border-border bg-white transition-all duration-300 hover:border-primary/40 hover:shadow-[0_18px_40px_-24px_rgba(14,14,14,0.35)]",
+        className,
+      )}
+    >
+      <div className="relative overflow-hidden bg-muted">
+        <Link href={`/products/${product.slug}`} aria-label={name} className="block">
           <ProductImage
             src={product.images[0]}
             alt={name}
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="transition-transform duration-500 group-hover:scale-105"
+            className="aspect-[4/5] transition-transform duration-500 group-hover:scale-[1.04]"
           />
         </Link>
 
-        <div className="absolute top-3 start-3 flex flex-col items-start gap-1.5">
-          {product.stock === 0 && (
-            <span className="rounded-full bg-foreground px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-background">
-              {t("productCard.soldOut")}
-            </span>
-          )}
-          {product.stock > 0 && product.stock <= 5 && (
-            <span className="rounded-full bg-foreground px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-background">
-              {t("productCard.lowStock")}
+        <div className="pointer-events-none absolute inset-x-2.5 top-2.5 flex items-start justify-between gap-2">
+          <div className="flex flex-col items-start gap-1.5">
+            {product.stock === 0 && (
+              <span className="rounded-md bg-ink px-2 py-1 text-[10px] font-bold text-white">
+                {t("productCard.soldOut")}
+              </span>
+            )}
+            {lowStock && (
+              <span className="rounded-md bg-gold px-2 py-1 text-[10px] font-bold text-accent-foreground">
+                {t("productCard.onlyLeft", { count: String(product.stock) })}
+              </span>
+            )}
+          </div>
+          {onSale && product.stock > 0 && (
+            <span className="rounded-md bg-primary px-2 py-1 text-[11px] font-extrabold text-primary-foreground shadow-sm">
+              -{saving}%
             </span>
           )}
         </div>
-        {onSale && product.stock > 0 && (
-          <span className="bg-primary text-primary-foreground absolute top-3 end-3 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-[0.14em]">
-            −{saving}%
-          </span>
-        )}
       </div>
 
-      <div className="flex flex-1 flex-col gap-2.5 p-5">
-        <p className="kicker text-muted-foreground">
+      <div className="flex flex-1 flex-col gap-1.5 p-4">
+        <p className="text-[11px] font-medium text-muted-foreground">
           {product.category ? categoryName : t("productCard.uncategorized")}
         </p>
 
         <Link
           href={`/products/${product.slug}`}
-          className="font-display line-clamp-1 text-xl font-medium tracking-tight transition-colors group-hover:text-primary"
+          className="font-display line-clamp-2 min-h-[2.6em] text-[15px] font-semibold leading-snug text-ink transition-colors group-hover:text-primary"
         >
           {name}
         </Link>
 
-        <div className="mt-auto flex items-baseline gap-2 pt-1">
-          <span className="font-display text-lg font-semibold">
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span className="font-display text-lg font-extrabold tracking-tight text-ink tabular-nums">
             {formatPrice(product.price, locale)}
           </span>
           {onSale && (
-            <span className="text-muted-foreground line-through text-sm">
+            <span className="text-xs text-muted-foreground line-through tabular-nums">
               {formatPrice(product.compareAtPrice!, locale)}
             </span>
           )}
         </div>
 
+        <p
+          className={cn(
+            "flex items-center gap-1.5 text-[11px] font-medium",
+            product.stock === 0
+              ? "text-destructive"
+              : lowStock
+                ? "text-[#a06400]"
+                : "text-sage",
+          )}
+        >
+          <span className="size-1.5 rounded-full bg-current" />
+          {product.stock === 0
+            ? t("productCard.soldOut")
+            : lowStock
+              ? t("productCard.lowStock")
+              : t("productCard.inStock")}
+        </p>
+
         <AddToCartButton
           product={product}
-          className={cn(
-            "w-full rounded-full transition-all duration-200 lg:translate-y-1 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100 lg:group-focus-within:translate-y-0 lg:group-focus-within:opacity-100",
-          )}
+          className="mt-2 w-full"
+          size="sm"
         />
       </div>
     </article>

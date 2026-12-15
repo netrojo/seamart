@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { dirOf, LOCALE_COOKIE, type Locale } from "@/lib/i18n/config";
@@ -25,10 +25,6 @@ export function LocaleProvider({
 }) {
   const router = useRouter();
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
-
-  useEffect(() => {
-    setLocaleState(initialLocale);
-  }, [initialLocale]);
 
   const setLocale = useCallback(
     (next: Locale) => {

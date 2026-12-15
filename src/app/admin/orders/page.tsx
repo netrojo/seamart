@@ -97,17 +97,17 @@ export default async function AdminOrdersPage({
               href={`/admin/orders?${new URLSearchParams({ status: tab, page: "1" })}`}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
+                "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[12px] font-semibold transition-colors",
                 active
                   ? "bg-primary text-primary-foreground"
-                  : "border border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                  : "border border-border bg-white text-muted-foreground hover:border-primary/40 hover:text-primary",
               )}
             >
               {tab === "all" ? t("admin.all") : t(`orderStatus.${tab}` as MessageKey)}
               {count !== undefined && (
                 <span
                   className={cn(
-                    "rounded-full px-1.5 font-mono text-[10px] tabular-nums",
+                    "rounded-full px-1.5 text-[10px] font-bold tabular-nums",
                     active ? "bg-primary-foreground/20" : "bg-muted",
                   )}
                 >
@@ -137,7 +137,7 @@ export default async function AdminOrdersPage({
                   <TableCell>
                     <Link
                       href={`/admin/orders/${order.id}`}
-                      className="text-primary font-medium hover:underline"
+                      className="font-display text-[13px] font-bold text-primary hover:text-primary-dark"
                     >
                       {order.orderNumber}
                     </Link>

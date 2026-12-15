@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { Search } from "lucide-react";
+import type { Prisma } from "@prisma/client";
+import Link from "next/link";
+import { PackageSearch, Search } from "lucide-react";
 
 import { Pagination } from "@/components/shared/pagination";
 import { ProductCard } from "@/components/shared/product-card";
 import { ProductFilters } from "@/components/storefront/product-filters";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { getTranslate } from "@/lib/i18n/get-t";
 import { prisma } from "@/lib/prisma";
 import {
@@ -23,6 +24,7 @@ interface CatalogSearchParams {
   min?: string;
   max?: string;
   sort?: string;
+  sale?: string;
   page?: string;
 }
 
@@ -48,12 +50,16 @@ export default async function ProductsPage({
   const min = sp.min ? Number(sp.min) : undefined;
   const max = sp.max ? Number(sp.max) : undefined;
   const sort = (sp.sort ?? "featured") as ProductSort;
+  const sale = sp.sale === "1";
   const page = Math.max(1, Number(sp.page) || 1);
 
-  const where = buildProductWhere({ q, category, min, max });
-  const orderBy = sort === "name" ? localizedNameSort(locale) : SORT_MAP[sort] ?? SORT_MAP.featured;
+  const where = buildProductWhere({ q, category, min, max, sale });
+  const orderBy =
+    sort === "name" ? localizedNameSort(locale) : (SORT_MAP[sort] ?? SORT_MAP.featured);
 
-  let products: any[] = [];
+  let products: Prisma.ProductGetPayload<{
+    include: { category: { select: { id: true; name: true; nameAr: true; slug: true } } };
+  }>[] = [];
   let total = 0;
   let categories: Array<{ id: string; name: string; nameAr: string | null }> = [];
   try {
@@ -76,63 +82,97 @@ export default async function ProductsPage({
   }
 
   const totalPages = Math.ceil(total / PRODUCTS_PER_PAGE);
+  const heading = q
+    ? t("products.resultsFor", { query: q })
+    : sale
+      ? t("nav.offers")
+      : t("products.title");
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-      <p className="kicker text-primary">{t("products.kicker")}</p>
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-display text-4xl font-medium tracking-tight sm:text-5xl">
-          {q ? t("products.resultsFor", { query: q }) : t("products.title")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {total === 1
-            ? t("products.countProductsOne", { count: String(total) })
-            : t("products.countProducts", { count: String(total) })}
-        </p>
-      </div>
+    <>
+      {/* Page head */}
+      <div className="border-b border-border bg-muted/40">
+        <div className="container-x py-8">
+          <nav className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground">
+            <Link href="/" className="transition-colors hover:text-primary">
+              {t("nav.home")}
+            </Link>
+            <span className="text-primary">/</span>
+            <span className="text-foreground">{sale ? t("nav.offers") : t("nav.shop")}</span>
+          </nav>
 
-      {/* Search */}
-      <form action="/products" method="get" className="relative mt-8 md:max-w-lg">
-        <Search className="text-muted-foreground absolute top-1/2 start-4 size-4 -translate-y-1/2" />
-        <Input
-          name="q"
-          type="search"
-          placeholder={t("products.searchPlaceholder")}
-          defaultValue={q}
-          className="h-11 rounded-full ps-11 pe-24"
-        />
-        <Button
-          type="submit"
-          size="sm"
-          className="absolute top-1 end-1 h-9 rounded-full px-4 font-mono text-xs uppercase tracking-[0.14em]"
-        >
-          {t("products.search")}
-        </Button>
-      </form>
-
-      <div className="mt-10 grid gap-8 lg:grid-cols-[280px_1fr]">
-        <aside className="lg:sticky lg:top-24 lg:self-start">
-          <ProductFilters categories={categories} />
-        </aside>
-
-        {products.length > 0 ? (
-          <div className="flex flex-col gap-10">
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-              {toProductListItems(products).map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
+          <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h1 className="font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+                {heading}
+              </h1>
+              <p className="text-muted-foreground mt-1.5 text-sm">
+                {total === 1
+                  ? t("products.countProductsOne", { count: String(total) })
+                  : t("products.countProducts", { count: String(total) })}
+              </p>
             </div>
-            <Pagination page={page} totalPages={totalPages} />
           </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-card py-24 text-center">
-            <p className="font-display text-2xl font-medium">{t("products.nothingHere")}</p>
-            <p className="text-muted-foreground text-sm">
-              {t("products.nothingHereHint")}
-            </p>
-          </div>
-        )}
+
+          <form
+            action="/products"
+            method="get"
+            className="relative mt-6 max-w-2xl"
+            role="search"
+          >
+            {category && <input type="hidden" name="category" value={category} />}
+            {sale && <input type="hidden" name="sale" value="1" />}
+            {sort !== "featured" && <input type="hidden" name="sort" value={sort} />}
+            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 start-4 size-4 -translate-y-1/2" />
+            <input
+              name="q"
+              type="search"
+              placeholder={t("products.searchPlaceholder")}
+              defaultValue={q}
+              className="h-12 w-full rounded-full border border-border bg-white ps-11 pe-28 text-sm shadow-sm outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-primary"
+            />
+            <Button
+              type="submit"
+              size="sm"
+              className="absolute top-1.5 end-1.5 h-9 rounded-full px-5"
+            >
+              {t("products.search")}
+            </Button>
+          </form>
+        </div>
       </div>
-    </div>
+
+      <div className="container-x py-10">
+        <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
+          <aside className="lg:sticky lg:top-36 lg:self-start">
+            <ProductFilters categories={categories} />
+          </aside>
+
+          {products.length > 0 ? (
+            <div className="flex min-w-0 flex-col gap-10">
+              <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
+                {toProductListItems(products).map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+              <Pagination page={page} totalPages={totalPages} />
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-white px-6 py-24 text-center">
+              <span className="flex size-14 items-center justify-center rounded-full bg-muted">
+                <PackageSearch className="size-6 text-muted-foreground" />
+              </span>
+              <p className="font-display text-xl font-bold text-ink">{t("products.nothingHere")}</p>
+              <p className="text-muted-foreground max-w-sm text-sm">
+                {t("products.nothingHereHint")}
+              </p>
+              <Button asChild variant="outline" className="mt-2">
+                <Link href="/products">{t("products.clearFilters")}</Link>
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+    </>
   );
 }

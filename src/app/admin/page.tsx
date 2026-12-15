@@ -7,6 +7,7 @@ import {
   Package,
   PackagePlus,
   ShoppingBag,
+  TrendingDown,
   TrendingUp,
   Users,
 } from "lucide-react";
@@ -172,8 +173,14 @@ export default async function AdminDashboardPage() {
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <CardTitle className="text-base">{t("admin.revenueLast7Days")}</CardTitle>
             <Badge variant={weekDelta >= 0 ? "success" : "destructive"} className="gap-1">
-              <TrendingUp className="size-3" />
-              {t("admin.vsPreviousWeek", { delta: `${weekDelta >= 0 ? "+" : ""}${weekDelta.toFixed(0)}` })}
+              {weekDelta >= 0 ? (
+                <TrendingUp className="size-3" />
+              ) : (
+                <TrendingDown className="size-3" />
+              )}
+              {t("admin.vsPreviousWeek", {
+                delta: `\u2066${weekDelta >= 0 ? "+" : ""}${weekDelta.toFixed(0)}%\u2069`,
+              })}
             </Badge>
           </CardHeader>
           <CardContent>
@@ -322,7 +329,7 @@ export default async function AdminDashboardPage() {
             <ul className="divide-y">
               {topProducts.map((product, index) => (
                 <li key={product.name} className="flex items-center gap-3 px-5 py-3 text-sm">
-                  <span className="font-mono text-xs text-muted-foreground">
+                  <span className="text-[11px] font-bold text-muted-foreground tabular-nums">
                     {String(index + 1).padStart(2, "0")}
                   </span>
                   <span className="line-clamp-1 flex-1 font-medium">{product.name}</span>

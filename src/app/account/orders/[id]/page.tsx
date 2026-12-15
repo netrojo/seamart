@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ChevronLeft, MapPin, Package, Receipt } from "lucide-react";
 
 import { OrderStatusBadge } from "@/components/customer/order-status-badge";
 import { ProductImage } from "@/components/shared/product-image";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import {
   Table,
@@ -57,79 +57,108 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
   if (!order || order.userId !== session.user.id) notFound();
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="container-x py-8 sm:py-10">
+      <nav className="flex items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground">
+        <Link href="/" className="transition-colors hover:text-primary">
+          {t("nav.home")}
+        </Link>
+        <ChevronLeft className="size-3.5 rtl:rotate-180" />
+        <Link href="/account/orders" className="transition-colors hover:text-primary">
+          {t("account.orderHistory")}
+        </Link>
+        <ChevronLeft className="size-3.5 rtl:rotate-180" />
+        <span className="text-foreground">{order.orderNumber}</span>
+      </nav>
+
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="kicker text-primary">{t("account.order")}</p>
-          <h1 className="font-display mt-2 text-4xl font-medium tracking-tight sm:text-5xl">
+          <p className="kicker">
+            <span className="h-px w-6 bg-primary" />
+            {t("account.order")}
+          </p>
+          <h1 className="font-display mt-2.5 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
             {order.orderNumber}
           </h1>
-          <p className="text-muted-foreground mt-2 text-sm">
-            {t("account.placedOn", { date: formatDateTime(order.createdAt) })}
+          <p className="text-muted-foreground mt-1.5 text-sm">
+            {t("account.placedOn", { date: formatDateTime(order.createdAt, locale) })}
           </p>
         </div>
         <OrderStatusBadge status={order.status} />
       </div>
 
-      <div className="mt-10 grid gap-6 md:grid-cols-2">
-        <Card className="rounded-2xl">
-          <CardHeader>
-            <CardTitle className="font-display text-lg font-medium">{t("account.shippingDetails")}</CardTitle>
-          </CardHeader>
-          <CardContent className="text-sm">
-            <p className="font-medium">{order.fullName}</p>
-            <p className="text-muted-foreground">{order.email}</p>
-            {order.phone && <p className="text-muted-foreground">{order.phone}</p>}
-            <Separator className="my-4" />
-            <p className="text-muted-foreground">
-              {order.address}
-              <br />
-              {order.city}
-              {order.state ? `, ${order.state}` : ""}
-              {order.postalCode ? ` ${order.postalCode}` : ""}
-              <br />
-              {order.country}
+      <div className="mt-7 grid gap-5 md:grid-cols-2">
+        <section className="rounded-xl border border-border bg-white p-5">
+          <h2 className="flex items-center gap-2 font-display text-base font-bold text-ink">
+            <MapPin className="size-4 text-primary" />
+            {t("account.shippingDetails")}
+          </h2>
+          <Separator className="my-4" />
+          <p className="text-[13.5px] font-bold text-ink">{order.fullName}</p>
+          <p className="text-muted-foreground mt-0.5 text-[13px]" dir="ltr">
+            {order.email}
+          </p>
+          {order.phone && (
+            <p className="text-muted-foreground text-[13px]" dir="ltr">
+              {order.phone}
             </p>
-          </CardContent>
-        </Card>
+          )}
+          <p className="text-muted-foreground mt-3 text-[13px] leading-relaxed">
+            {order.address}
+            <br />
+            {order.city}
+            {order.state ? `، ${order.state}` : ""}
+            {order.postalCode ? ` ${order.postalCode}` : ""}
+            <br />
+            {order.country}
+          </p>
+        </section>
 
-        <Card className="rounded-2xl">
-          <CardHeader>
-            <CardTitle className="font-display text-lg font-medium">{t("account.paymentSummary")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <dl className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">{t("account.subtotal")}</dt>
-                <dd className="tabular-nums">{formatPrice(Number(order.subtotal), locale)}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">{t("account.shipping")}</dt>
-                <dd className="tabular-nums">{Number(order.shipping) === 0 ? t("common.free") : formatPrice(Number(order.shipping), locale)}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">{t("account.tax")}</dt>
-                <dd className="tabular-nums">{formatPrice(Number(order.tax), locale)}</dd>
-              </div>
-              <Separator />
-              <div className="flex justify-between font-display text-base font-semibold">
-                <dt>{t("account.total")}</dt>
-                <dd className="tabular-nums">{formatPrice(Number(order.total), locale)}</dd>
-              </div>
-              <p className="text-muted-foreground pt-1 font-mono text-[11px] uppercase tracking-[0.12em]">
-                {t("account.payOnDelivery")}
-              </p>
-            </dl>
-          </CardContent>
-        </Card>
+        <section className="rounded-xl border border-border bg-white p-5">
+          <h2 className="flex items-center gap-2 font-display text-base font-bold text-ink">
+            <Receipt className="size-4 text-primary" />
+            {t("account.paymentSummary")}
+          </h2>
+          <Separator className="my-4" />
+          <dl className="space-y-2.5 text-[13px]">
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">{t("account.subtotal")}</dt>
+              <dd className="font-semibold tabular-nums">
+                {formatPrice(Number(order.subtotal), locale)}
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">{t("account.shipping")}</dt>
+              <dd className="font-semibold tabular-nums">
+                {Number(order.shipping) === 0
+                  ? t("common.free")
+                  : formatPrice(Number(order.shipping), locale)}
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">{t("account.tax")}</dt>
+              <dd className="font-semibold tabular-nums">
+                {formatPrice(Number(order.tax), locale)}
+              </dd>
+            </div>
+            <Separator />
+            <div className="flex justify-between font-display text-base font-extrabold text-ink">
+              <dt>{t("account.total")}</dt>
+              <dd className="tabular-nums">{formatPrice(Number(order.total), locale)}</dd>
+            </div>
+            <p className="text-sage pt-1 text-[11.5px] font-semibold">
+              {t("account.payOnDelivery")}
+            </p>
+          </dl>
+        </section>
       </div>
 
-      <Card className="mt-6 rounded-2xl py-0 overflow-hidden">
-        <CardHeader>
-          <CardTitle className="font-display text-lg font-medium">
+      <section className="mt-5 overflow-hidden rounded-xl border border-border bg-white">
+        <div className="flex items-center gap-2 border-b border-border px-5 py-4">
+          <Package className="size-4 text-primary" />
+          <h2 className="font-display text-base font-bold text-ink">
             {t("account.items", { count: String(order.items.length) })}
-          </CardTitle>
-        </CardHeader>
+          </h2>
+        </div>
         <Table>
           <TableHeader>
             <TableRow>
@@ -151,26 +180,26 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
                         className="rounded-lg"
                       />
                     </div>
-                    <div className="min-w-0">
-                      <Link
-                        href={item.product ? `/products/${item.product.slug}` : "#"}
-                        className="font-display line-clamp-1 text-base font-medium hover:text-primary"
-                      >
-                        {localized(locale, item.name, item.nameAr)}
-                      </Link>
-                    </div>
+                    <Link
+                      href={item.product ? `/products/${item.product.slug}` : "#"}
+                      className="font-display line-clamp-1 text-[13.5px] font-bold text-ink hover:text-primary"
+                    >
+                      {localized(locale, item.name, item.nameAr)}
+                    </Link>
                   </div>
                 </TableCell>
-                <TableCell className="tabular-nums">{formatPrice(Number(item.price), locale)}</TableCell>
+                <TableCell className="tabular-nums">
+                  {formatPrice(Number(item.price), locale)}
+                </TableCell>
                 <TableCell className="text-center tabular-nums">{item.quantity}</TableCell>
-                <TableCell className="text-end font-medium tabular-nums">
+                <TableCell className="text-end font-bold tabular-nums">
                   {formatPrice(Number(item.total), locale)}
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
-      </Card>
+      </section>
     </div>
   );
 }

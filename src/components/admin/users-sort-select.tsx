@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import { useLocale } from "@/components/i18n/locale-provider";
 import {
   Select,
@@ -22,13 +24,14 @@ export function UsersSortSelect({
   options: SortOption[];
 }) {
   const { t } = useLocale();
+  const router = useRouter();
   const onValueChange = (next: string) => {
     const params = new URLSearchParams(window.location.search);
     if (next === "newest") params.delete("sort");
     else params.set("sort", next);
     params.delete("page");
     const query = params.toString();
-    window.location.href = `/admin/users${query ? `?${query}` : ""}`;
+    router.push(`/admin/users${query ? `?${query}` : ""}`);
   };
 
   return (

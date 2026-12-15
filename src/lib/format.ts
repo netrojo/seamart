@@ -1,7 +1,7 @@
 import type { Locale } from "@/lib/i18n/config";
 import { STOREFRONT_CURRENCY } from "@/lib/constants";
 
-const enNumberFormatter = new Intl.NumberFormat("en-US", {
+const amountFormatter = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
@@ -10,17 +10,13 @@ const EN_CURRENCY_LABELS: Record<string, string> = {
   EGP: "L.E",
 };
 
-const arFormatter = new Intl.NumberFormat("ar-EG-u-nu-latn", {
-  style: "currency",
-  currency: STOREFRONT_CURRENCY,
-  currencyDisplay: "symbol",
-});
-
-export function formatPrice(value: number | string, locale: Locale = "en"): string {
+export function formatPrice(value: number | string, locale: Locale = "ar"): string {
   const numeric = typeof value === "string" ? parseFloat(value) : value;
-  if (locale === "ar") return arFormatter.format(numeric);
+  if (!Number.isFinite(numeric)) return "";
+  const amount = amountFormatter.format(numeric);
+  if (locale === "ar") return `${amount} ج.م`;
   const label = EN_CURRENCY_LABELS[STOREFRONT_CURRENCY] ?? STOREFRONT_CURRENCY;
-  return `${label} ${enNumberFormatter.format(numeric)}`;
+  return `${label} ${amount}`;
 }
 
 export const FREE_SHIPPING_THRESHOLD = Number(
@@ -33,14 +29,18 @@ export function calculateShipping(subtotal: number): number {
   return SHIPPING_FEE;
 }
 
-export function formatDate(value: Date | string): string {
+export function formatDate(value: Date | string, locale: Locale = "ar"): string {
   const date = typeof value === "string" ? new Date(value) : value;
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return date.toLocaleDateString(locale === "ar" ? "ar-EG-u-nu-latn" : "en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 }
 
-export function formatDateTime(value: Date | string): string {
+export function formatDateTime(value: Date | string, locale: Locale = "ar"): string {
   const date = typeof value === "string" ? new Date(value) : value;
-  return date.toLocaleString("en-US", {
+  return date.toLocaleString(locale === "ar" ? "ar-EG-u-nu-latn" : "en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",

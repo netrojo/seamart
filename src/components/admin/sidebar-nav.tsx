@@ -62,14 +62,17 @@ function NavLink({ item, onNavigate }: { item: NavItem; onNavigate?: () => void 
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+        "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-colors",
         active
-          ? "bg-primary text-primary-foreground shadow-sm"
-          : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+          ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
+          : "text-white/65 hover:bg-sidebar-accent hover:text-white",
       )}
     >
-      <item.icon className={cn("size-4.5", active ? "text-primary-foreground" : "text-muted-foreground")} />
+      <item.icon className={cn("size-4.5 shrink-0", active ? "text-sidebar-primary-foreground" : "text-white/45 group-hover:text-white")} />
       {t(item.labelKey)}
+      {active && (
+        <span className="absolute inset-y-2 -start-2 w-1 rounded-full bg-sidebar-primary" />
+      )}
     </Link>
   );
 }
@@ -85,8 +88,8 @@ export function SidebarNav({
   return (
     <nav className={cn("flex flex-col gap-6", className)} aria-label={t("admin.nav")}>
       {adminNavGroups.map((group) => (
-        <div key={group.labelKey} className="space-y-1">
-          <p className="kicker px-3 text-muted-foreground/80">{t(group.labelKey)}</p>
+        <div key={group.labelKey} className="space-y-1.5">
+          <p className="px-3 text-[10.5px] font-semibold text-white/35">{t(group.labelKey)}</p>
           <div className="space-y-0.5">
             {group.items.map((item) => (
               <NavLink key={item.href} item={item} onNavigate={onNavigate} />
@@ -104,7 +107,7 @@ export function ViewStoreLink({ className }: { className?: string }) {
     <Link
       href="/"
       className={cn(
-        "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+        "flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-semibold text-white/55 transition-colors hover:bg-sidebar-accent hover:text-white",
         className,
       )}
     >

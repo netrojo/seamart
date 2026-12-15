@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { ProductImage } from "@/components/shared/product-image";
 import { ImageUpload } from "@/components/admin/image-upload";
 import { useLocale } from "@/components/i18n/locale-provider";
+import { localized } from "@/lib/i18n/localize";
 
 import {
   AlertDialog,
@@ -65,7 +66,7 @@ interface CategoryRow {
 }
 
 export function CategoryManager() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const [categories, setCategories] = useState<CategoryRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -81,6 +82,7 @@ export function CategoryManager() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial client-side fetch
     load();
   }, []);
 
@@ -201,14 +203,16 @@ export function CategoryManager() {
                         <div className="w-11 shrink-0 overflow-hidden rounded-md">
                           <ProductImage src={category.image} alt={category.name} />
                         </div>
-                        <span className="font-medium">{category.name}</span>
+                        <span className="font-medium">
+                          {localized(locale, category.name, category.nameAr)}
+                        </span>
                       </div>
                     </TableCell>
                     <TableCell className="text-muted-foreground">
                       {category.slug}
                     </TableCell>
                     <TableCell className="text-muted-foreground max-w-xs truncate">
-                      {category.description ?? "—"}
+                      {localized(locale, category.description ?? "", category.descriptionAr) || "—"}
                     </TableCell>
                     <TableCell className="text-center">
                       <Badge variant={category.productCount > 0 ? "default" : "secondary"}>

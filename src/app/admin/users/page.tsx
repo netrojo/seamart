@@ -9,7 +9,6 @@ import { Pagination } from "@/components/shared/pagination";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { auth } from "@/auth";
-import { formatPrice } from "@/lib/format";
 import { getTranslate } from "@/lib/i18n/get-t";
 import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
@@ -41,7 +40,7 @@ function FilterChip({
       asChild
       variant={active ? "default" : "outline"}
       size="sm"
-      className={cn("h-8 rounded-full px-3.5 font-mono text-xs uppercase tracking-[0.12em]")}
+      className={cn("h-9 rounded-lg px-3.5 text-[12px] font-semibold")}
     >
       <a href={href} aria-current={active ? "page" : undefined}>
         {children}

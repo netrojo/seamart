@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 import { getTranslate } from "@/lib/i18n/get-t";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,7 @@ interface SectionTitleProps {
   href?: string;
   linkLabel?: string;
   className?: string;
+  align?: "start" | "center";
 }
 
 export async function SectionTitle({
@@ -20,18 +21,28 @@ export async function SectionTitle({
   href,
   linkLabel,
   className,
+  align = "start",
 }: SectionTitleProps) {
   const { t } = await getTranslate();
 
   return (
-    <div className={cn("flex items-end justify-between gap-6", className)}>
-      <div className="max-w-2xl">
-        <p className="kicker text-primary">{kicker}</p>
-        <h2 className="font-display mt-3 text-3xl font-medium tracking-tight text-balance sm:text-4xl">
+    <div
+      className={cn(
+        "flex flex-wrap items-end justify-between gap-4",
+        align === "center" && "flex-col items-center text-center",
+        className,
+      )}
+    >
+      <div className={cn("max-w-2xl", align === "center" && "flex flex-col items-center")}>
+        <p className="kicker">
+          <span className="h-px w-6 bg-primary" />
+          {kicker}
+        </p>
+        <h2 className="font-display mt-2.5 text-[26px] font-bold leading-tight tracking-tight text-ink sm:text-[32px]">
           {title}
         </h2>
         {description && (
-          <p className="text-muted-foreground mt-2 max-w-xl text-sm sm:text-[15px]">
+          <p className="text-muted-foreground mt-2 max-w-xl text-sm leading-relaxed">
             {description}
           </p>
         )}
@@ -39,10 +50,12 @@ export async function SectionTitle({
       {href && (
         <Link
           href={href}
-          className="group hidden shrink-0 items-center gap-1.5 border-b border-foreground/25 pb-1 font-mono text-xs uppercase tracking-[0.18em] transition-colors hover:border-primary hover:text-primary sm:inline-flex"
+          className="group inline-flex shrink-0 items-center gap-2 text-[13px] font-bold text-primary transition-colors hover:text-primary-dark"
         >
           {linkLabel ?? t("common.viewAll")}
-          <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
+          <span className="flex size-7 items-center justify-center rounded-full border border-primary/25 transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground">
+            <ArrowLeft className="size-3.5 rtl:rotate-0" />
+          </span>
         </Link>
       )}
     </div>

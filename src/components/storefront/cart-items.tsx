@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { Minus, Plus, ShieldCheck, ShoppingBag, Trash2, Truck } from "lucide-react";
 
 import { ProductImage } from "@/components/shared/product-image";
 import { useLocale } from "@/components/i18n/locale-provider";
@@ -23,15 +23,15 @@ export function CartItems() {
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-border bg-card py-24 text-center">
-        <ShoppingBag className="text-muted-foreground size-12" />
+      <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-border bg-white py-20 text-center">
+        <span className="flex size-16 items-center justify-center rounded-full bg-muted">
+          <ShoppingBag className="size-7 text-muted-foreground" />
+        </span>
         <div>
-          <p className="font-display text-2xl font-medium">{t("cart.emptyTitle")}</p>
-          <p className="text-muted-foreground mt-1 text-sm">
-            {t("cart.emptyHint")}
-          </p>
+          <p className="font-display text-2xl font-bold text-ink">{t("cart.emptyTitle")}</p>
+          <p className="text-muted-foreground mt-1 text-sm">{t("cart.emptyHint")}</p>
         </div>
-        <Button asChild className="mt-2 rounded-full">
+        <Button asChild className="mt-2">
           <Link href="/products">{t("cart.startShopping")}</Link>
         </Button>
       </div>
@@ -39,79 +39,77 @@ export function CartItems() {
   }
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[1fr_360px]">
-      <div className="overflow-hidden rounded-2xl border border-border bg-card">
+    <div className="grid items-start gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="overflow-hidden rounded-xl border border-border bg-white">
         <ul className="divide-y divide-border">
           {items.map((item) => (
-            <li key={cartLineKey(item)} className="flex gap-4 p-5">
-              <Link href={`/products/${item.slug}`} className="w-24 shrink-0">
+            <li key={cartLineKey(item)} className="flex gap-3.5 p-4 sm:gap-5 sm:p-5">
+              <Link href={`/products/${item.slug}`} className="w-[84px] shrink-0 sm:w-24">
                 <ProductImage
                   src={item.image}
                   alt={localized(locale, item.name, item.nameAr)}
-                  className="rounded-xl"
+                  sizes="96px"
+                  className="rounded-lg"
                 />
               </Link>
 
-              <div className="flex flex-1 flex-col gap-3">
+              <div className="flex min-w-0 flex-1 flex-col gap-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <Link
                       href={`/products/${item.slug}`}
-                      className="font-display line-clamp-1 text-lg font-medium tracking-tight hover:text-primary"
+                      className="font-display line-clamp-2 text-[14.5px] font-bold leading-snug text-ink hover:text-primary"
                     >
                       {localized(locale, item.name, item.nameAr)}
-                      {item.variantName ? (
-                        <span className="text-muted-foreground font-sans text-base font-normal">
-                          {" "}
-                          · {localized(locale, item.variantName, item.variantNameAr)}
-                        </span>
-                      ) : null}
                     </Link>
-                    <p className="text-muted-foreground mt-0.5 font-mono text-[11px] uppercase tracking-[0.14em]">
+                    {item.variantName && (
+                      <p className="text-muted-foreground mt-0.5 text-[11.5px]">
+                        {localized(locale, item.variantName, item.variantNameAr)}
+                      </p>
+                    )}
+                    <p className="text-muted-foreground mt-1 text-[11.5px]">
                       {t("cart.each", { price: formatPrice(item.price, locale) })}
                     </p>
                   </div>
-                  <p className="font-display text-lg font-semibold">
-                    {formatPrice(item.price * item.quantity, locale)}
-                  </p>
+                  <div className="shrink-0 text-end">
+                    <p className="font-display text-base font-extrabold text-ink tabular-nums">
+                      {formatPrice(item.price * item.quantity, locale)}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="mt-auto flex items-center justify-between">
+                <div className="mt-auto flex items-center justify-between gap-2">
                   <div className="flex items-center rounded-full border border-border">
-                    <Button
+                    <button
                       type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 rounded-full"
+                      className="flex size-8 items-center justify-center rounded-full text-foreground/70 transition-colors hover:text-primary disabled:opacity-30"
                       disabled={item.quantity <= 1}
                       onClick={() => updateQuantity(cartLineKey(item), item.quantity - 1)}
                       aria-label={t("cart.decrease")}
                     >
-                      <Minus />
-                    </Button>
-                    <span className="w-8 text-center text-sm font-medium tabular-nums">
+                      <Minus className="size-3.5" />
+                    </button>
+                    <span className="w-6 text-center text-xs font-bold tabular-nums">
                       {item.quantity}
                     </span>
-                    <Button
+                    <button
                       type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 rounded-full"
+                      className="flex size-8 items-center justify-center rounded-full text-foreground/70 transition-colors hover:text-primary disabled:opacity-30"
                       disabled={item.quantity >= item.stock}
                       onClick={() => updateQuantity(cartLineKey(item), item.quantity + 1)}
                       aria-label={t("cart.increase")}
                     >
-                      <Plus />
-                    </Button>
+                      <Plus className="size-3.5" />
+                    </button>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground"
+                  <button
+                    type="button"
+                    className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[11.5px] font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                     onClick={() => removeLine(cartLineKey(item))}
                   >
-                    <Trash2 /> {t("cart.remove")}
-                  </Button>
+                    <Trash2 className="size-3.5" />
+                    {t("cart.remove")}
+                  </button>
                 </div>
               </div>
             </li>
@@ -119,24 +117,24 @@ export function CartItems() {
         </ul>
       </div>
 
-      <div className="lg:sticky lg:top-24">
-        <div className="rounded-2xl border border-border bg-card p-6">
-          <p className="kicker text-muted-foreground">{t("cart.orderSummary")}</p>
+      <div className="lg:sticky lg:top-36">
+        <div className="rounded-xl border border-border bg-white p-5">
+          <p className="font-display text-lg font-bold text-ink">{t("cart.orderSummary")}</p>
 
-          {/* Free-shipping progress */}
-          <div className="mt-5">
-            <div className="bg-muted h-1.5 w-full overflow-hidden rounded-full">
+          <div className="mt-4">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
               <div
-                className="bg-primary h-full rounded-full transition-all duration-500"
+                className="h-full rounded-full bg-primary transition-all duration-500"
                 style={{ width: `${progress}%` }}
               />
             </div>
             {subtotal >= FREE_SHIPPING_THRESHOLD ? (
-              <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.14em] text-primary">
+              <p className="mt-2 flex items-center gap-1.5 text-[11.5px] font-semibold text-sage">
+                <Truck className="size-3.5" />
                 {t("cart.freeShippingUnlocked")}
               </p>
             ) : (
-              <p className="text-muted-foreground mt-2 text-xs">
+              <p className="text-muted-foreground mt-2 text-[11.5px]">
                 {t("cart.addMoreForShipping", {
                   amount: formatPrice(FREE_SHIPPING_THRESHOLD - subtotal, locale),
                 })}
@@ -144,14 +142,14 @@ export function CartItems() {
             )}
           </div>
 
-          <dl className="mt-5 space-y-2.5 text-sm">
+          <dl className="mt-4 space-y-2.5 text-sm">
             <div className="flex justify-between">
               <dt className="text-muted-foreground">{t("cart.subtotal")}</dt>
-              <dd className="font-medium tabular-nums">{formatPrice(subtotal, locale)}</dd>
+              <dd className="font-semibold tabular-nums">{formatPrice(subtotal, locale)}</dd>
             </div>
             <div className="flex justify-between">
               <dt className="text-muted-foreground">{t("cart.shipping")}</dt>
-              <dd className="font-medium tabular-nums">
+              <dd className="font-semibold tabular-nums">
                 {shipping === 0 ? t("common.free") : formatPrice(shipping, locale)}
               </dd>
             </div>
@@ -159,17 +157,22 @@ export function CartItems() {
 
           <Separator className="my-4" />
 
-          <div className="flex justify-between font-display text-lg font-semibold">
+          <div className="flex justify-between font-display text-lg font-extrabold text-ink">
             <span>{t("cart.total")}</span>
             <span className="tabular-nums">{formatPrice(subtotal + shipping, locale)}</span>
           </div>
 
-          <Button asChild size="lg" className="mt-6 w-full rounded-full">
+          <Button asChild size="lg" className="mt-5 w-full">
             <Link href="/checkout">{t("cart.proceedToCheckout")}</Link>
           </Button>
-          <p className="text-muted-foreground mt-3 text-center font-mono text-[11px] uppercase tracking-[0.14em]">
-            {t("cart.confirmDetails")}
-          </p>
+          <Button asChild variant="ghost" className="mt-2 w-full">
+            <Link href="/products">{t("cart.startShopping")}</Link>
+          </Button>
+
+          <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
+            <ShieldCheck className="size-3.5 text-sage" />
+            {t("checkout.secureNote")}
+          </div>
         </div>
       </div>
     </div>

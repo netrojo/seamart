@@ -26,12 +26,14 @@ export function buildProductWhere(input: {
   category?: string;
   min?: number;
   max?: number;
+  sale?: boolean;
   includeInactive?: boolean;
 }): Prisma.ProductWhereInput {
-  const { q, category, min, max, includeInactive } = input;
+  const { q, category, min, max, sale, includeInactive } = input;
   const where: Prisma.ProductWhereInput = {};
 
   if (!includeInactive) where.isActive = true;
+  if (sale) where.compareAtPrice = { not: null };
 
   if (q) {
     where.OR = [

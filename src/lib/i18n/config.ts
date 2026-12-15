@@ -2,12 +2,12 @@ export const locales = ["en", "ar"] as const;
 
 export type Locale = (typeof locales)[number];
 
-export const defaultLocale: Locale = "en";
+export const defaultLocale: Locale = "ar";
 
 export const LOCALE_COOKIE = "seamart-locale";
 
 export function parseLocale(value: string | null | undefined): Locale {
-  return value === "ar" ? "ar" : "en";
+  return value === "en" ? "en" : "ar";
 }
 
 export function isRtl(locale: Locale): boolean {

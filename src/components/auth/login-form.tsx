@@ -10,7 +10,6 @@ import { toast } from "sonner";
 
 import { useLocale } from "@/components/i18n/locale-provider";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Form,
@@ -53,6 +52,7 @@ export function LoginForm() {
         callbackUrl.startsWith("/") && !callbackUrl.startsWith("//")
           ? callbackUrl
           : "/account";
+      // eslint-disable-next-line react-hooks/immutability -- full reload is required for a fresh session
       window.location.href = target;
     } catch {
       setPending(false);
@@ -61,49 +61,53 @@ export function LoginForm() {
   };
 
   return (
-    <Card className="mx-auto w-full max-w-md rounded-2xl">
-      <CardHeader>
-        <CardTitle className="font-display text-2xl font-medium tracking-tight">
-          {t("auth.welcomeBack")}
-        </CardTitle>
-        <CardDescription>{t("auth.loginHint")}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("auth.email")}</FormLabel>
-                  <FormControl>
-                    <Input type="email" placeholder="you@example.com" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="password"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("auth.password")}</FormLabel>
-                  <FormControl>
-                    <Input type="password" placeholder="••••••••" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <Button type="submit" className="w-full" disabled={isPending}>
-              {isPending && <Loader2 className="animate-spin" />}
-              {t("auth.signIn")}
-            </Button>
-          </form>
-        </Form>
-      </CardContent>
-    </Card>
+    <div className="rounded-xl border border-border bg-white p-6 shadow-[0_18px_40px_-30px_rgba(14,14,14,0.3)] sm:p-7">
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t("auth.email")}</FormLabel>
+                <FormControl>
+                  <Input
+                    type="email"
+                    placeholder="you@example.com"
+                    dir="ltr"
+                    autoComplete="email"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t("auth.password")}</FormLabel>
+                <FormControl>
+                  <Input
+                    type="password"
+                    placeholder="••••••••"
+                    dir="ltr"
+                    autoComplete="current-password"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <Button type="submit" size="lg" className="w-full" disabled={isPending}>
+            {isPending && <Loader2 className="animate-spin" />}
+            {t("auth.signIn")}
+          </Button>
+        </form>
+      </Form>
+    </div>
   );
 }

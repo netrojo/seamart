@@ -51,24 +51,67 @@ async function main() {
 
   // 3. Categories ---------------------------------------------------------
   const categories = [
-    { name: "Electronics", description: "Gadgets, audio and smart devices", image: null },
-    { name: "Fashion", description: "Clothing, footwear and accessories", image: null },
-    { name: "Home & Kitchen", description: "Cookware, decor and home essentials", image: null },
-    { name: "Beauty & Care", description: "Skincare, grooming and wellness", image: null },
-    { name: "Sports & Outdoors", description: "Gear for training and adventure", image: null },
+    {
+      name: "Electronics",
+      nameAr: "إلكترونيات",
+      description: "Gadgets, audio and smart devices",
+      descriptionAr: "أجهزة وأدوات صوتية وذكية",
+      image: "https://images.unsplash.com/photo-1498049794561-7780e7231661?q=80&w=800&auto=format&fit=crop",
+    },
+    {
+      name: "Fashion",
+      nameAr: "أزياء",
+      description: "Clothing, footwear and accessories",
+      descriptionAr: "ملابس وأحذية وإكسسوارات",
+      image: "https://images.unsplash.com/photo-1445205170230-053b83016050?q=80&w=800&auto=format&fit=crop",
+    },
+    {
+      name: "Home & Kitchen",
+      nameAr: "المنزل والمطبخ",
+      description: "Cookware, decor and home essentials",
+      descriptionAr: "أواني وديكور ومستلزمات منزلية",
+      image: "https://images.unsplash.com/photo-1556911220-bff31c812dba?q=80&w=800&auto=format&fit=crop",
+    },
+    {
+      name: "Beauty & Care",
+      nameAr: "الجمال والعناية",
+      description: "Skincare, grooming and wellness",
+      descriptionAr: "عناية بالبشرة وحلاقة وعافية",
+      image: "https://images.unsplash.com/photo-1596462502278-27bfdc403348?q=80&w=800&auto=format&fit=crop",
+    },
+    {
+      name: "Sports & Outdoors",
+      nameAr: "الرياضة والهواء الطلق",
+      description: "Gear for training and adventure",
+      descriptionAr: "معدات للتدريب والمغامرة",
+      image: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?q=80&w=800&auto=format&fit=crop",
+    },
   ];
 
   const categoryMap = new Map();
   for (const c of categories) {
     const slug = slugify(c.name);
     const existing = await prisma.category.findUnique({ where: { slug } });
-    const row =
-      existing ??
-      (await prisma.category.create({
-        data: { name: c.name, slug, description: c.description, image: c.image },
-      }));
+    // Only backfill Arabic copy on categories that don't have it yet; never
+    // overwrite content the admin has edited.
+    const row = existing
+      ? existing.nameAr
+        ? existing
+        : await prisma.category.update({
+            where: { id: existing.id },
+            data: { nameAr: c.nameAr, descriptionAr: existing.descriptionAr ?? c.descriptionAr },
+          })
+      : await prisma.category.create({
+          data: {
+            name: c.name,
+            nameAr: c.nameAr,
+            slug,
+            description: c.description,
+            descriptionAr: c.descriptionAr,
+            image: c.image,
+          },
+        });
     categoryMap.set(c.name, row);
-    if (!existing) console.log("Created category:", c.name);
   }
 
   // 4. Products -----------------------------------------------------------
@@ -274,7 +317,9 @@ async function main() {
   const bundleDefinitions = [
     {
       name: "Home Barista Kit",
+      nameAr: "طقم الباريستا المنزلي",
       description: "Everything you need to brew café-grade pour-over at home: a precise temperature-controlled kettle paired with a room-filling smart speaker to set the mood.",
+      descriptionAr: "كل ما تحتاجه لتحضير قهوة مقطّرة بمستوى المقاهي في المنزل: غلاية دقيقة بتحكم في الحرارة مع مكبر صوت ذكي يملأ الغرفة.",
       price: 150.0,
       features: { isFeatured: true },
       items: [
@@ -284,7 +329,9 @@ async function main() {
     },
     {
       name: "Active Lifestyle Bundle",
+      nameAr: "طقم الحياة النشطة",
       description: "Track your training with a water-resistant fitness band and stay hydrated with an insulated bottle that keeps drinks cold for a full day.",
+      descriptionAr: "تابع تدريبك بساعة لياقة مقاومة للماء وحافظ على الترطيب بزجاجة معزولة تحفظ المشروبات باردة طوال اليوم.",
       price: null,
       features: { isFeatured: true },
       items: [
@@ -297,7 +344,15 @@ async function main() {
   for (const def of bundleDefinitions) {
     const slug = slugify(def.name);
     const existing = await prisma.bundle.findUnique({ where: { slug } });
-    if (existing) continue;
+    if (existing) {
+      if (!existing.nameAr) {
+        await prisma.bundle.update({
+          where: { id: existing.id },
+          data: { nameAr: def.nameAr, descriptionAr: existing.descriptionAr ?? def.descriptionAr },
+        });
+      }
+      continue;
+    }
 
     const items = [];
     for (const item of def.items) {
@@ -311,8 +366,10 @@ async function main() {
     await prisma.bundle.create({
       data: {
         name: def.name,
+        nameAr: def.nameAr,
         slug,
         description: def.description,
+        descriptionAr: def.descriptionAr,
         price: def.price,
         image: null,
         isActive: true,

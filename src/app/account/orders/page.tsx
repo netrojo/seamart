@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ChevronLeft, Receipt } from "lucide-react";
 
 import { OrderHistoryTable } from "@/components/customer/order-history-table";
-import { Card, CardContent } from "@/components/ui/card";
 import { auth } from "@/auth";
 import { getTranslate } from "@/lib/i18n/get-t";
 import { prisma } from "@/lib/prisma";
@@ -27,17 +28,37 @@ export default async function OrdersPage() {
   });
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
-      <p className="kicker text-primary">{t("account.yourOrders")}</p>
-      <h1 className="font-display mt-3 text-4xl font-medium tracking-tight sm:text-5xl">
-        {t("account.orderHistory")}
-      </h1>
-      <p className="text-muted-foreground mt-2 text-sm">
-        {t("account.ordersPlaced", { count: String(orders.length) })}
-      </p>
+    <div className="container-x py-8 sm:py-10">
+      <nav className="flex items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground">
+        <Link href="/" className="transition-colors hover:text-primary">
+          {t("nav.home")}
+        </Link>
+        <ChevronLeft className="size-3.5 rtl:rotate-180" />
+        <Link href="/account" className="transition-colors hover:text-primary">
+          {t("account.title")}
+        </Link>
+        <ChevronLeft className="size-3.5 rtl:rotate-180" />
+        <span className="text-foreground">{t("account.orderHistory")}</span>
+      </nav>
 
-      <Card className="mt-10 rounded-2xl py-0 overflow-hidden">
-        <CardContent className="p-0">
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="kicker">
+            <span className="h-px w-6 bg-primary" />
+            {t("account.yourOrders")}
+          </p>
+          <h1 className="font-display mt-2.5 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+            {t("account.orderHistory")}
+          </h1>
+        </div>
+        <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
+          <Receipt className="size-4" />
+          {t("account.ordersPlaced", { count: String(orders.length) })}
+        </p>
+      </div>
+
+      <div className="mt-7 overflow-hidden rounded-xl border border-border bg-white">
+        <div className="min-w-0 p-4 sm:p-5">
           <OrderHistoryTable
             orders={orders.map((o) => ({
               id: o.id,
@@ -47,8 +68,8 @@ export default async function OrdersPage() {
               createdAt: o.createdAt.toISOString(),
             }))}
           />
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

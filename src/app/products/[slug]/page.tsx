@@ -1,7 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BadgeCheck, Package, Truck } from "lucide-react";
+import {
+  BadgeCheck,
+  ChevronLeft,
+  MessageCircle,
+  Package,
+  ShieldCheck,
+  Truck,
+  Undo2,
+} from "lucide-react";
 
 import { ProductBuyBox } from "@/components/storefront/product-buy-box";
 import { ProductCard } from "@/components/shared/product-card";
@@ -113,19 +121,19 @@ export default async function ProductPage({ params }: ProductPageProps) {
       : 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+    <div className="container-x py-6 sm:py-8">
       {/* Breadcrumb */}
-      <nav className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+      <nav className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground">
         <Link href="/" className="transition-colors hover:text-primary">
           {t("nav.home")}
         </Link>
-        <span className="text-primary">/</span>
+        <ChevronLeft className="size-3.5 rtl:rotate-180" />
         <Link href="/products" className="transition-colors hover:text-primary">
           {t("nav.shop")}
         </Link>
         {product.category && (
           <>
-            <span className="text-primary">/</span>
+            <ChevronLeft className="size-3.5 rtl:rotate-180" />
             <Link
               href={`/products?category=${product.category.id}`}
               className="transition-colors hover:text-primary"
@@ -136,42 +144,57 @@ export default async function ProductPage({ params }: ProductPageProps) {
         )}
       </nav>
 
-      <div className="mt-8 grid gap-10 lg:grid-cols-2 lg:gap-14">
-        <ProductGallery images={item.images} name={itemName} />
+      <div className="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-12">
+        <div className="lg:sticky lg:top-36 lg:self-start">
+          <ProductGallery images={item.images} name={itemName} />
+        </div>
 
-        <div className="flex flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-5">
           <div>
-            {product.category && (
-              <Link
-                href={`/products?category=${product.category.id}`}
-                className="kicker text-primary transition-opacity hover:opacity-70"
-              >
-                {categoryName}
-              </Link>
-            )}
-            <h1 className="font-display mt-2 text-4xl font-medium tracking-tight text-balance sm:text-5xl">
+            <div className="flex flex-wrap items-center gap-2">
+              {product.category && (
+                <Link
+                  href={`/products?category=${product.category.id}`}
+                  className="rounded-md bg-primary/[0.07] px-2.5 py-1 text-[11px] font-bold text-primary transition-colors hover:bg-primary/10"
+                >
+                  {categoryName}
+                </Link>
+              )}
+              {product.isFeatured && (
+                <span className="rounded-md bg-gold-soft px-2.5 py-1 text-[11px] font-bold text-[#7a4d00]">
+                  {t("admin.featured")}
+                </span>
+              )}
+            </div>
+
+            <h1 className="font-display mt-3 text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">
               {itemName}
             </h1>
+            <p className="text-muted-foreground mt-1.5 text-[11.5px]">
+              {t("productDetail.brandLabel")} · {t("productDetail.addedOn", { date: formatDate(product.createdAt, locale) })}
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-baseline gap-3">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
             {hasVariants ? (
-              <span className="font-display text-3xl font-semibold">
+              <span className="font-display text-3xl font-extrabold tracking-tight text-ink tabular-nums">
                 {t("productDetail.from", { price: formatPrice(fromPrice!, locale) })}
               </span>
             ) : (
-              <span className="font-display text-3xl font-semibold">
-                {formatPrice(item.price, locale)}
-              </span>
-            )}
-            {onSale && !hasVariants && (
               <>
-                <span className="text-muted-foreground text-xl line-through">
-                  {formatPrice(item.compareAtPrice!, locale)}
+                <span className="font-display text-3xl font-extrabold tracking-tight text-ink tabular-nums">
+                  {formatPrice(item.price, locale)}
                 </span>
-                <span className="bg-primary text-primary-foreground rounded-full px-3 py-1 font-mono text-[11px] font-medium tracking-[0.14em]">
-                  −{discount}%
-                </span>
+                {onSale && (
+                  <>
+                    <span className="text-lg text-muted-foreground line-through tabular-nums">
+                      {formatPrice(item.compareAtPrice!, locale)}
+                    </span>
+                    <span className="rounded-md bg-primary px-2 py-1 text-[11px] font-extrabold text-primary-foreground">
+                      {t("productDetail.discount", { percent: String(discount) })}
+                    </span>
+                  </>
+                )}
               </>
             )}
           </div>
@@ -180,12 +203,12 @@ export default async function ProductPage({ params }: ProductPageProps) {
           {!hasVariants && (
             <div>
               {item.stock > 0 ? (
-                <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.14em] text-primary">
+                <p className="flex items-center gap-2 text-[12.5px] font-semibold text-sage">
                   <BadgeCheck className="size-4" />
                   {t("productDetail.inStockAvailable", { count: String(item.stock) })}
                 </p>
               ) : (
-                <p className="text-destructive flex items-center gap-2 font-mono text-xs uppercase tracking-[0.14em]">
+                <p className="text-destructive flex items-center gap-2 text-[12.5px] font-semibold">
                   <Package className="size-4" />
                   {t("productDetail.outOfStock")}
                 </p>
@@ -193,73 +216,85 @@ export default async function ProductPage({ params }: ProductPageProps) {
             </div>
           )}
 
-          <div className="border-y border-border py-6">
+          <div className="border-y border-border py-5">
             <ProductBuyBox product={item} variants={variants} size="lg" />
           </div>
 
           {/* Reassurance */}
-          <div className="grid gap-3 text-sm sm:grid-cols-2">
-            <div className="bg-muted/50 flex items-center gap-3 rounded-xl border border-border p-4">
-              <Truck className="text-primary size-5" />
-              <div>
-                <p className="font-medium">{t("productDetail.fastDelivery")}</p>
-                <p className="text-muted-foreground text-xs">
-                  {t("productDetail.freeShippingOver")}
-                </p>
+          <div className="grid gap-2.5 sm:grid-cols-3">
+            {[
+              { icon: Truck, title: t("productDetail.fastDelivery"), hint: t("trust.fastShippingHint") },
+              { icon: Undo2, title: t("trust.returns"), hint: t("trust.returnsHint") },
+              { icon: ShieldCheck, title: t("productDetail.codTitle"), hint: t("productDetail.codHint") },
+            ].map(({ icon: Icon, title, hint }) => (
+              <div
+                key={title}
+                className="flex items-center gap-2.5 rounded-lg border border-border bg-muted/40 p-3"
+              >
+                <Icon className="size-5 shrink-0 text-primary" />
+                <div>
+                  <p className="text-[11.5px] font-bold text-ink">{title}</p>
+                  <p className="text-[10.5px] text-muted-foreground">{hint}</p>
+                </div>
               </div>
-            </div>
-            <div className="bg-muted/50 flex items-center gap-3 rounded-xl border border-border p-4">
-              <BadgeCheck className="text-primary size-5" />
-              <div>
-                <p className="font-medium">{t("productDetail.hassleFreeReturns")}</p>
-                <p className="text-muted-foreground text-xs">{t("productDetail.returnsHint")}</p>
-              </div>
-            </div>
+            ))}
           </div>
 
-          <div>
-            <h2 className="kicker text-muted-foreground">{t("productDetail.aboutThisProduct")}</h2>
-            <p className="text-muted-foreground mt-3 leading-relaxed">
+          <div className="rounded-xl border border-border bg-white p-5">
+            <h2 className="font-display text-base font-bold text-ink">
+              {t("productDetail.aboutThisProduct")}
+            </h2>
+            <p className="text-muted-foreground mt-2 text-[13.5px] leading-relaxed">
               {localized(locale, item.description, item.descriptionAr)}
             </p>
+            {item.sku && (
+              <p className="mt-3 border-t border-border pt-3 text-[11px] text-muted-foreground">
+                {t("productDetail.sku", { sku: item.sku })}
+              </p>
+            )}
           </div>
 
-          <p className="text-muted-foreground font-mono text-[11px] uppercase tracking-[0.14em]">
-            {t("productDetail.addedOn", { date: formatDate(product.createdAt) })}
-          </p>
+          <a
+            href={`https://wa.me/201080683081?text=${encodeURIComponent(
+              `${t("productDetail.askWhatsapp")} — ${itemName}`,
+            )}`}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center justify-center gap-2 rounded-lg bg-[#25d366]/10 py-3 text-[12.5px] font-bold text-[#1b7a42] transition-colors hover:bg-[#25d366]/20"
+          >
+            <MessageCircle className="size-4" />
+            {t("productDetail.askWhatsapp")}
+          </a>
         </div>
       </div>
 
       {bundlesForProduct.length > 0 && (
-        <section className="mt-20">
+        <section className="mt-16">
           <SectionTitle
             kicker={t("home.bundles.kicker")}
             title={t("productDetail.availableInBundles")}
             description={t("productDetail.bundlesDescription")}
           />
-          <div className="mt-8 grid gap-6 md:grid-cols-3">
+          <div className="mt-6 grid gap-4 md:grid-cols-3">
             {bundlesForProduct.map((bundle) => (
               <Link
                 key={bundle.id}
                 href={`/bundles/${bundle.slug}`}
-                className="group rounded-2xl border border-border bg-card p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-lg"
+                className="group rounded-xl border border-border bg-white p-5 transition-all hover:border-primary/40 hover:shadow-md"
               >
-                <h3 className="font-display text-xl font-medium tracking-tight group-hover:text-primary">
+                <h3 className="font-display text-lg font-bold text-ink transition-colors group-hover:text-primary">
                   {localized(locale, bundle.name, bundle.nameAr)}
                 </h3>
-                <p className="text-muted-foreground mt-1.5 line-clamp-2 text-sm">
+                <p className="text-muted-foreground mt-1.5 line-clamp-2 text-[13px] leading-relaxed">
                   {localized(locale, bundle.description, bundle.descriptionAr)}
                 </p>
-                <p className="text-muted-foreground mt-3 font-mono text-[11px] uppercase tracking-[0.14em]">
+                <p className="text-muted-foreground mt-3 text-[11px]">
                   {t("productDetail.bundleProducts", { count: String(bundle.items.length) })} ·{" "}
                   {bundle.items
-                    .map(
-                      (i) =>
-                        `${i.quantity}× ${localized(locale, i.product.name, i.product.nameAr)}`,
-                    )
+                    .map((i) => `${i.quantity}× ${localized(locale, i.product.name, i.product.nameAr)}`)
                     .join(", ")}
                 </p>
-                <p className="mt-3 font-display text-lg font-semibold">
+                <p className="mt-3 font-display text-base font-extrabold text-ink tabular-nums">
                   {bundle.price != null
                     ? formatPrice(Number(bundle.price), locale)
                     : t("productDetail.bundlePricing")}
@@ -271,14 +306,14 @@ export default async function ProductPage({ params }: ProductPageProps) {
       )}
 
       {related.length > 0 && (
-        <section className="mt-20">
+        <section className="mt-16">
           <SectionTitle
             kicker={t("productDetail.keepBrowsing")}
             title={t("productDetail.youMightAlsoLike")}
             href="/products"
             linkLabel={t("productDetail.allProducts")}
           />
-          <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {toProductListItems(related).map((rel) => (
               <ProductCard key={rel.id} product={rel} />
             ))}

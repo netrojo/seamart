@@ -22,7 +22,7 @@ export default async function NewProductPage() {
   const { t } = await getTranslate();
   const categories = await prisma.category.findMany({
     orderBy: { name: "asc" },
-    select: { id: true, name: true },
+    select: { id: true, name: true, nameAr: true },
   });
 
   return (

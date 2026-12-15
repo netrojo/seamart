@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Minus, Plus, ShoppingBag } from "lucide-react";
+import { Check, MessageCircle, Minus, Plus, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import type { VariantProps } from "class-variance-authority";
 
@@ -30,10 +30,9 @@ export function ProductBuyBox({ product, variants, size = "lg" }: ProductBuyBoxP
   const [quantity, setQuantity] = useState(1);
   const productName = localized(locale, product.name, product.nameAr);
 
-  // No variants configured — fall back to the plain add-to-cart button.
   if (variants.length === 0) {
     return (
-      <AddToCartButton product={product} size={size} className="w-full rounded-full sm:max-w-sm" />
+      <AddToCartButton product={product} size={size} className="w-full sm:max-w-sm" />
     );
   }
 
@@ -45,90 +44,102 @@ export function ProductBuyBox({ product, variants, size = "lg" }: ProductBuyBoxP
   return (
     <div className="space-y-5">
       {selected && (
-        <p className="font-display text-3xl font-semibold tracking-tight">
-          {formatPrice(price, locale)}
-        </p>
+        <div className="flex flex-wrap items-baseline gap-2">
+          <span className="font-display text-3xl font-extrabold tracking-tight text-ink tabular-nums">
+            {formatPrice(price, locale)}
+          </span>
+          {selected.sku && (
+            <span className="text-[11px] text-muted-foreground">
+              {t("productDetail.sku", { sku: selected.sku })}
+            </span>
+          )}
+        </div>
       )}
 
       <div>
-        <p className="kicker text-muted-foreground mb-3">{t("productDetail.chooseAnOption")}</p>
+        <p className="mb-2.5 text-[12px] font-bold text-foreground/70">
+          {t("productDetail.chooseAnOption")}
+        </p>
         <div className="flex flex-wrap gap-2">
-          {variants.map((variant) => (
-            <button
-              key={variant.id}
-              type="button"
-              disabled={variant.stock <= 0}
-              onClick={() => setVariantId(variant.id)}
-              className={cn(
-                "rounded-full border px-4 py-2 text-sm font-medium transition-all disabled:cursor-not-allowed disabled:opacity-40",
-                variant.id === variantId
-                  ? "bg-primary border-primary text-primary-foreground shadow-sm"
-                  : "border-border bg-card hover:border-primary/60",
-              )}
-            >
-              {localized(locale, variant.name, variant.nameAr)}
-              <span
+          {variants.map((variant) => {
+            const active = variant.id === variantId;
+            const soldOut = variant.stock <= 0;
+            return (
+              <button
+                key={variant.id}
+                type="button"
+                disabled={soldOut}
+                onClick={() => {
+                  setVariantId(variant.id);
+                  setQuantity(1);
+                }}
                 className={cn(
-                  "ms-2 font-mono text-[11px]",
-                  variant.id === variantId ? "text-primary-foreground/80" : "text-muted-foreground",
+                  "flex min-w-[92px] items-center justify-center gap-2 rounded-lg border px-3.5 py-2.5 text-[13px] font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-40",
+                  active
+                    ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                    : "border-border bg-white text-ink hover:border-primary/60",
                 )}
               >
-                {variant.price != null
-                  ? formatPrice(variant.price, locale)
-                  : formatPrice(product.price, locale)}
-              </span>
-              {variant.stock <= 0 && (
-                <span
-                  className={cn(
-                    "ms-2 font-mono text-[10px] uppercase tracking-wider",
-                    variant.id === variantId ? "text-primary-foreground/80" : "text-destructive",
-                  )}
-                >
-                  {t("productDetail.variantOut")}
-                </span>
-              )}
-            </button>
-          ))}
+                {localized(locale, variant.name, variant.nameAr)}
+                {active && <Check className="size-3.5" />}
+                {variant.price != null && (
+                  <span
+                    className={cn(
+                      "text-[11px] font-medium tabular-nums",
+                      active ? "text-white/75" : "text-muted-foreground",
+                    )}
+                  >
+                    {formatPrice(variant.price, locale)}
+                  </span>
+                )}
+                {soldOut && (
+                  <span
+                    className={cn(
+                      "text-[10px] font-bold",
+                      active ? "text-white/75" : "text-destructive",
+                    )}
+                  >
+                    {t("productDetail.variantOut")}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
         {inStock && (
-          <p className="text-muted-foreground mt-3 font-mono text-[11px] uppercase tracking-[0.14em]">
+          <p className="mt-2.5 text-[11.5px] font-medium text-sage">
             {t("productDetail.inStock", { count: String(stock) })}
-            {selected?.sku ? t("productDetail.sku", { sku: selected.sku }) : ""}
           </p>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center rounded-full border border-border bg-card">
-          <Button
+      <div className="flex flex-wrap items-stretch gap-3">
+        <div className="flex h-12 items-center rounded-lg border border-border bg-white">
+          <button
             type="button"
-            variant="ghost"
-            size="icon"
-            className="h-10 w-10 rounded-full"
+            className="flex size-11 items-center justify-center rounded-s-lg text-foreground/70 transition-colors hover:text-primary disabled:opacity-30"
             disabled={quantity <= 1}
             onClick={() => setQuantity((q) => q - 1)}
             aria-label={t("productDetail.decreaseQuantity")}
           >
-            <Minus />
-          </Button>
-          <span className="w-8 text-center text-sm font-medium tabular-nums">{quantity}</span>
-          <Button
+            <Minus className="size-4" />
+          </button>
+          <span className="w-9 text-center text-sm font-bold tabular-nums">{quantity}</span>
+          <button
             type="button"
-            variant="ghost"
-            size="icon"
-            className="h-10 w-10 rounded-full"
+            className="flex size-11 items-center justify-center rounded-e-lg text-foreground/70 transition-colors hover:text-primary disabled:opacity-30"
             disabled={quantity >= stock}
             onClick={() => setQuantity((q) => q + 1)}
             aria-label={t("productDetail.increaseQuantity")}
           >
-            <Plus />
-          </Button>
+            <Plus className="size-4" />
+          </button>
         </div>
 
         <Button
           size={size}
           disabled={!selected || !inStock}
-          className="w-full flex-1 rounded-full sm:max-w-sm"
+          className="min-w-0 flex-1 sm:max-w-sm"
           onClick={() => {
             if (!selected) return;
             addItem({
@@ -160,6 +171,18 @@ export function ProductBuyBox({ product, variants, size = "lg" }: ProductBuyBoxP
       {!selected && (
         <p className="text-destructive text-sm">{t("productDetail.selectAnOption")}</p>
       )}
+
+      <a
+        href={`https://wa.me/201080683081?text=${encodeURIComponent(
+          `${t("productDetail.askWhatsapp")} — ${productName}`,
+        )}`}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-sage transition-colors hover:text-[#25a35a]"
+      >
+        <MessageCircle className="size-4" />
+        {t("productDetail.askWhatsapp")}
+      </a>
     </div>
   );
 }
