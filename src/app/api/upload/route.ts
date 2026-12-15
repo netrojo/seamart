@@ -2,10 +2,13 @@ import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import { put } from "@vercel/blob";
 import { NextResponse } from "next/server";
 
 import { jsonError, requireAdmin } from "@/lib/api-helpers";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
+
+export const runtime = "nodejs";
 
 const MAX_SIZE_BYTES = 5 * 1024 * 1024;
 
@@ -104,10 +107,33 @@ export async function POST(request: Request) {
   }
 
   const filename = `${randomUUID()}.${sniffed.ext}`;
-  const directory = path.join(process.cwd(), "public", "uploads");
 
-  await mkdir(directory, { recursive: true });
-  await writeFile(path.join(directory, filename), Buffer.from(bytes));
+  // On Vercel (or when Blob storage is configured), store in Vercel Blob.
+  // Local/dev fallback writes to public/uploads.
+  try {
+    if (process.env.BLOB_READ_WRITE_TOKEN) {
+      const blob = await put(`uploads/${filename}`, Buffer.from(bytes), {
+        access: "public",
+        contentType: sniffed.mime,
+        addRandomSuffix: false,
+      });
+      return NextResponse.json({ url: blob.url });
+    }
 
-  return NextResponse.json({ url: `/uploads/${filename}` });
+    if (process.env.VERCEL) {
+      return jsonError(
+        "Image uploads need Blob storage on Vercel. Connect a Vercel Blob store to this project (Storage tab) and redeploy.",
+        500,
+      );
+    }
+
+    const directory = path.join(process.cwd(), "public", "uploads");
+    await mkdir(directory, { recursive: true });
+    await writeFile(path.join(directory, filename), Buffer.from(bytes));
+
+    return NextResponse.json({ url: `/uploads/${filename}` });
+  } catch (error) {
+    console.error("Upload failed:", error);
+    return jsonError("Upload failed. Please try again.", 500);
+  }
 }
