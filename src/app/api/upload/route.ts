@@ -127,10 +127,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ url: `/uploads/${filename}` });
   } catch (error) {
     console.error("Upload failed:", error);
-    const message =
-      error instanceof Error && /token|blob|credentials|unauthorized/i.test(error.message)
-        ? "Image upload storage is not configured. Connect a Vercel Blob store and redeploy."
-        : "Upload failed. Please try again.";
-    return jsonError(message, 500);
+    const detail = error instanceof Error ? error.message : String(error);
+    // Return a specific message to make Vercel Blob/OIDC misconfig obvious in UI.
+    return jsonError(`Upload failed: ${detail.slice(0, 180)}`, 500);
   }
 }
