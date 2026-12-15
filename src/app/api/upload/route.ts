@@ -108,23 +108,16 @@ export async function POST(request: Request) {
 
   const filename = `${randomUUID()}.${sniffed.ext}`;
 
-  // On Vercel (or when Blob storage is configured), store in Vercel Blob.
+  // On Vercel, use Vercel Blob (supports OIDC when Blob store is connected).
   // Local/dev fallback writes to public/uploads.
   try {
-    if (process.env.BLOB_READ_WRITE_TOKEN) {
+    if (process.env.VERCEL || process.env.BLOB_READ_WRITE_TOKEN) {
       const blob = await put(`uploads/${filename}`, Buffer.from(bytes), {
         access: "public",
         contentType: sniffed.mime,
         addRandomSuffix: false,
       });
       return NextResponse.json({ url: blob.url });
-    }
-
-    if (process.env.VERCEL) {
-      return jsonError(
-        "Image uploads need Blob storage on Vercel. Connect a Vercel Blob store to this project (Storage tab) and redeploy.",
-        500,
-      );
     }
 
     const directory = path.join(process.cwd(), "public", "uploads");
@@ -134,6 +127,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ url: `/uploads/${filename}` });
   } catch (error) {
     console.error("Upload failed:", error);
-    return jsonError("Upload failed. Please try again.", 500);
+    const message =
+      error instanceof Error && /token|blob|credentials|unauthorized/i.test(error.message)
+        ? "Image upload storage is not configured. Connect a Vercel Blob store and redeploy."
+        : "Upload failed. Please try again.";
+    return jsonError(message, 500);
   }
 }
