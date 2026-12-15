@@ -113,8 +113,8 @@ export async function POST(request: Request) {
   try {
     if (process.env.VERCEL || process.env.BLOB_READ_WRITE_TOKEN) {
       const token =
-        process.env.BLOB_READ_WRITE_TOKEN ||
-        process.env.SEAMART_PUBLIC_BLOB_READ_WRITE_TOKEN;
+        process.env.SEAMART_PUBLIC_BLOB_READ_WRITE_TOKEN ||
+        process.env.BLOB_READ_WRITE_TOKEN;
       const blob = await put(`uploads/${filename}`, Buffer.from(bytes), {
         access: "public",
         contentType: sniffed.mime,
