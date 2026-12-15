@@ -35,7 +35,7 @@ export function UsersTable({
   users: AdminUserRow[];
   sessionUserId: string | null;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [selected, setSelected] = useState<AdminUserRow | null>(null);
 
   return (
@@ -88,7 +88,7 @@ export function UsersTable({
                   <span className="text-sm font-semibold tabular-nums">{user.orderCount}</span>
                 </TableCell>
                 <TableCell className="text-end font-medium">
-                  {user.role === "ADMIN" ? "—" : formatPrice(user.lifetimeSpend)}
+                  {user.role === "ADMIN" ? "—" : formatPrice(user.lifetimeSpend, locale)}
                 </TableCell>
                 <TableCell className="text-end">
                   <Button

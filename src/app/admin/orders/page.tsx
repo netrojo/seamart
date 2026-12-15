@@ -38,7 +38,7 @@ export default async function AdminOrdersPage({
 }: {
   searchParams: Promise<{ status?: string; page?: string }>;
 }) {
-  const { t } = await getTranslate();
+  const { t, locale } = await getTranslate();
   const sp = await searchParams;
   const status = sp.status ?? "all";
   const requestedPage = Number(sp.page ?? "1");
@@ -153,7 +153,7 @@ export default async function AdminOrdersPage({
                     <OrderStatusBadge status={order.status} />
                   </TableCell>
                   <TableCell className="text-end font-medium">
-                    {formatPrice(Number(order.total))}
+                    {formatPrice(Number(order.total), locale)}
                   </TableCell>
                 </TableRow>
               ))}

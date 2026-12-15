@@ -171,7 +171,7 @@ export default async function AdminProductsPage({
                     </Badge>
                   </TableCell>
                   <TableCell className="font-medium">
-                    {formatPrice(Number(product.price))}
+                    {formatPrice(Number(product.price), locale)}
                   </TableCell>
                   <TableCell>
                     {product.stock === 0 ? (

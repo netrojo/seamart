@@ -143,7 +143,7 @@ export default async function AdminDashboardPage() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard
           label={t("admin.totalRevenue")}
-          value={formatPrice(Number(revenue._sum.total ?? 0))}
+          value={formatPrice(Number(revenue._sum.total ?? 0), locale)}
           hint={t("admin.nonCancelledOrders", { count: String(revenue._count) })}
           icon={CircleDollarSign}
         />
@@ -185,14 +185,14 @@ export default async function AdminDashboardPage() {
           </CardHeader>
           <CardContent>
             <p className="font-display mb-5 text-3xl font-semibold tracking-tight tabular-nums">
-              {formatPrice(weekRevenue)}
+              {formatPrice(weekRevenue, locale)}
             </p>
             <div className="flex h-36 items-end gap-2 sm:gap-4">
               {days.map((day) => (
                 <div
                   key={day.label}
                   className="group flex flex-1 flex-col items-center gap-1.5"
-                  title={`${day.label}: ${formatPrice(day.total)}`}
+                  title={`${day.label}: ${formatPrice(day.total, locale)}`}
                 >
                   <div className="flex w-full flex-1 items-end">
                     <div
@@ -271,7 +271,7 @@ export default async function AdminDashboardPage() {
                       <OrderStatusBadge status={order.status} />
                     </TableCell>
                     <TableCell className="text-end font-medium">
-                      {formatPrice(Number(order.total))}
+                      {formatPrice(Number(order.total), locale)}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -337,7 +337,7 @@ export default async function AdminDashboardPage() {
                     ×{product._sum.quantity ?? 0}
                   </span>
                   <span className="font-medium tabular-nums">
-                    {formatPrice(Number(product._sum.total ?? 0))}
+                    {formatPrice(Number(product._sum.total ?? 0), locale)}
                   </span>
                 </li>
               ))}

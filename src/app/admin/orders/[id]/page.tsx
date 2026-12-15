@@ -165,7 +165,7 @@ export default async function AdminOrderDetailPage({
                     <TableCell>{formatPrice(Number(item.price), locale)}</TableCell>
                     <TableCell className="text-center">{item.quantity}</TableCell>
                     <TableCell className="text-end font-medium">
-                      {formatPrice(Number(item.total))}
+                      {formatPrice(Number(item.total), locale)}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -176,22 +176,22 @@ export default async function AdminOrderDetailPage({
             <dl className="ms-auto max-w-xs space-y-2 text-sm">
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">{t("account.subtotal")}</dt>
-                <dd>{formatPrice(Number(order.subtotal))}</dd>
+                <dd>{formatPrice(Number(order.subtotal), locale)}</dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">{t("account.shipping")}</dt>
                 <dd>
-                  {Number(order.shipping) === 0 ? t("common.free") : formatPrice(Number(order.shipping))}
+                  {Number(order.shipping) === 0 ? t("common.free") : formatPrice(Number(order.shipping), locale)}
                 </dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">{t("account.tax")}</dt>
-                <dd>{formatPrice(Number(order.tax))}</dd>
+                <dd>{formatPrice(Number(order.tax), locale)}</dd>
               </div>
               <Separator />
               <div className="flex justify-between text-base font-semibold">
                 <dt>{t("account.total")}</dt>
-                <dd>{formatPrice(Number(order.total))}</dd>
+                <dd>{formatPrice(Number(order.total), locale)}</dd>
               </div>
               <p className="text-muted-foreground pt-1 text-xs">
                 {t("admin.paymentMethod")}

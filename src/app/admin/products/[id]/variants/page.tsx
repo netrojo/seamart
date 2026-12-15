@@ -26,7 +26,7 @@ export default async function AdminVariantsPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { t } = await getTranslate();
+  const { t, locale } = await getTranslate();
   const { id } = await params;
 
   const product = await prisma.product.findUnique({
@@ -55,7 +55,7 @@ export default async function AdminVariantsPage({
         description={
           <>
             {t("admin.variantsIntro")} <strong>{product.name}</strong>
-            {t("admin.variantsBasePrice", { price: formatPrice(Number(product.price)) })}
+            {t("admin.variantsBasePrice", { price: formatPrice(Number(product.price), locale) })}
           </>
         }
         actions={
