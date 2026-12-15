@@ -118,8 +118,11 @@ async function main() {
   const products = [
     {
       name: "Aurora Wireless Headphones",
+      nameAr: "سماعات أورورا اللاسلكية",
       description:
         "Over-ear wireless headphones with active noise cancellation, 40-hour battery life and studio-grade sound.",
+      descriptionAr:
+        "سماعات رأس لاسلكية فوق الأذن مزودة بخاصية إلغاء الضوضاء النشط، عمر بطارية يدوم 40 ساعة، وصوت بجودة الاستوديو.",
       price: 199.99,
       compareAtPrice: 249.99,
       stock: 24,
@@ -132,8 +135,11 @@ async function main() {
     },
     {
       name: "Nimbus Smart Speaker",
+      nameAr: "مكبر الصوت الذكي نيمبوس",
       description:
         "Compact smart speaker with 360° sound, voice control and multi-room streaming support.",
+      descriptionAr:
+        "مكبر صوت ذكي وصغير الحجم بصوت محيطي 360 درجة، مع تحكم صوتي ودعم البث عبر عدة غرف.",
       price: 89.99,
       compareAtPrice: null,
       stock: 40,
@@ -146,8 +152,11 @@ async function main() {
     },
     {
       name: "Pulse Fitness Tracker",
+      nameAr: "سوار بولس لتتبع اللياقة البدنية",
       description:
         "Water-resistant fitness band with heart-rate monitoring, GPS and 14-day battery life.",
+      descriptionAr:
+        "سوار لياقة بدنية مقاوم للماء مع خاصية مراقبة معدل ضربات القلب، ونظام تحديد الموقع (GPS)، وبطارية تدوم لمدة 14 يوماً.",
       price: 59.99,
       compareAtPrice: 79.99,
       stock: 60,
@@ -160,8 +169,11 @@ async function main() {
     },
     {
       name: "Drift Minimal Sneakers",
+      nameAr: "حذاء دريفت الرياضي بتصميم بسيط",
       description:
         "Breathable knit sneakers with cushioned soles designed for all-day comfort.",
+      descriptionAr:
+        "حذاء رياضي منسوج ومسامي بنعل مبطن، مصمم لراحة يدوم طوال اليوم.",
       price: 84.5,
       compareAtPrice: null,
       stock: 32,
@@ -174,8 +186,11 @@ async function main() {
     },
     {
       name: "Terra Canvas Tote",
+      nameAr: "حقيبة تسوق قماشية من تيرا",
       description:
         "Durable organic-cotton carry-all with interior pockets and a reinforced base.",
+      descriptionAr:
+        "حقيبة واسعة ومتينة من القطن العضوي، مزودة جيوب داخلية وقاعدة معززة.",
       price: 42.0,
       compareAtPrice: 55.0,
       stock: 75,
@@ -188,8 +203,11 @@ async function main() {
     },
     {
       name: "Ember Pour-Over Kettle",
+      nameAr: "غلاية إمبر المخصصة للتقطير",
       description:
         "Precision gooseneck kettle with temperature control, ideal for pour-over coffee.",
+      descriptionAr:
+        "غلاية دقيقة بعنق إوزة مزودة بخاصية التحكم في درجات الحرارة، مثالية لتحضير القهوة المقطرة.",
       price: 74.99,
       compareAtPrice: 94.99,
       stock: 18,
@@ -202,8 +220,11 @@ async function main() {
     },
     {
       name: "Linen Cloud Throw Blanket",
+      nameAr: "بطانية رمي خفيفة",
       description:
         "Lightweight stonewashed linen throw, perfect for cozy evenings on the couch.",
+      descriptionAr:
+        "بطانية رمي خفيفة من الكتان المغسول بالحجارة، مثالية للأمسيات الدافئة على الأريكة.",
       price: 49.99,
       compareAtPrice: null,
       stock: 55,
@@ -216,8 +237,11 @@ async function main() {
     },
     {
       name: "Glow Vitamin-C Serum",
+      nameAr: "سيروم فيتامين سي للنضارة والتفتيح",
       description:
         "Brightening vitamin-C facial serum with hyaluronic acid for daily radiance.",
+      descriptionAr:
+        "سيروم وجه لتفتيح البشرة بفيتامين سي وحمض الهيالورونيك لنضارة يومية.",
       price: 29.99,
       compareAtPrice: 36.0,
       stock: 90,
@@ -230,8 +254,11 @@ async function main() {
     },
     {
       name: "Peak Insulated Bottle 1L",
+      nameAr: "زجاجة بيك المعزولة سعة 1 لتر",
       description:
         "Double-wall vacuum-insulated bottle that keeps drinks cold 24h and hot 12h.",
+      descriptionAr:
+        "قارورة حرارية بجدار مزدوج مفرغ من الهواء، تحفظ المشروبات باردة لمدة 24 ساعة وساخنة لمدة 12 ساعة.",
       price: 27.5,
       compareAtPrice: null,
       stock: 120,
@@ -247,13 +274,26 @@ async function main() {
   for (const [i, p] of products.entries()) {
     const slug = slugify(p.name, `-${i + 1}`);
     const existing = await prisma.product.findUnique({ where: { slug } });
-    if (existing) continue;
+    if (existing) {
+      if (!existing.nameAr) {
+        await prisma.product.update({
+          where: { id: existing.id },
+          data:
+            existing.descriptionAr
+              ? { nameAr: p.nameAr }
+              : { nameAr: p.nameAr, descriptionAr: p.descriptionAr },
+        });
+      }
+      continue;
+    }
 
     await prisma.product.create({
       data: {
         name: p.name,
+        nameAr: p.nameAr,
         slug,
         description: p.description,
+        descriptionAr: p.descriptionAr,
         price: p.price,
         compareAtPrice: p.compareAtPrice,
         stock: p.stock,
